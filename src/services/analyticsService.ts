@@ -3,8 +3,7 @@ export type AnalyticsEventName =
   | 'grave_buried'
   | 'respect_paid'
   | 'eulogy_posted'
-  | 'card_shared'
-  | 'postmortem_generated';
+  | 'card_shared';
 
 export interface AnalyticsEventData {
   [key: string]: string | number | boolean | undefined;
@@ -56,8 +55,4 @@ export const trackRespectPaid = (graveId: string) => {
 
 export const trackGraveBuried = (causeOfDeath: string, metadata?: Record<string, any>) => {
   trackEvent('grave_buried', { cause_of_death: causeOfDeath, ...metadata });
-};
-
-export const trackAiPostMortemGenerated = (causeOfDeath?: string) => {
-  trackEvent('postmortem_generated', { cause_of_death: causeOfDeath });
 };

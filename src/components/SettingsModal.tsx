@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { createPortal } from 'react-dom';
+import { motion } from 'motion/react';
 import { X, Loader2, LogOut, Trash2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from './ui/Button';
@@ -154,8 +155,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ onClose }) => {
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 pt-6">
       <div 
         className="absolute inset-0 bg-black/80 backdrop-blur-sm"
         onClick={onClose}
@@ -170,7 +171,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ onClose }) => {
       >
         <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-zinc-800 via-zinc-600 to-zinc-800" />
         
-        <div className="p-5 sm:p-6 md:p-8 space-y-6 max-h-[85vh] overflow-y-auto overscroll-contain custom-scrollbar">
+        <div className="p-5 sm:p-6 md:p-8 space-y-6 max-h-[90dvh] overflow-y-auto overscroll-contain custom-scrollbar">
           <div className="flex justify-between items-center">
             <h2 className="text-2xl font-bold font-sans text-zinc-100 tracking-tight">
               Settings
@@ -308,6 +309,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ onClose }) => {
           </div>
         </div>
       </motion.div>
-    </div>
+    </div>,
+    document.body
   );
 };

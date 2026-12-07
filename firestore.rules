@@ -110,6 +110,16 @@ service cloud.firestore {
              (!data.keys().hasAny(['upvotes']) || data.upvotes is number);
     }
 
+    function isValidDiscussionComment(data) {
+      return data.keys().hasAll(['authorId', 'authorUsername', 'text', 'createdAt']) &&
+             data.authorId == request.auth.uid &&
+             data.authorUsername is string && data.authorUsername.size() > 0 && data.authorUsername.size() <= 50 &&
+             data.text is string && data.text.size() > 0 && data.text.size() <= 1000 &&
+             data.createdAt is string &&
+             (!data.keys().hasAny(['parentId']) || data.parentId == null || (data.parentId is string && data.parentId.size() <= 128)) &&
+             (!data.keys().hasAny(['helpfulBy']) || (data.helpfulBy is list && data.helpfulBy.size() == 0));
+    }
+
     match /graves/{graveId} {
       // Allow read to all (public memorial cemetery and leaderboard)
       allow read: if true;
@@ -119,6 +129,20 @@ service cloud.firestore {
       allow update: if isValidOwnerGraveUpdate() || isNonOwnerTributeUpdate();
       // Allow delete only if the user owns the grave
       allow delete: if isSignedIn() && resource.data.user_id == request.auth.uid;
+
+      match /discussions/{commentId} {
+        // Anyone can read community discussions on a grave
+        allow read: if true;
+        // Authenticated users can post valid comments with their own authorId
+        allow create: if isSignedIn() && isValidDiscussionComment(incoming());
+        // Authenticated users can only toggle the helpfulBy reaction list
+        allow update: if isSignedIn() &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['helpfulBy']) &&
+                         incoming().helpfulBy is list &&
+                         incoming().helpfulBy.size() <= 5000;
+        // Only the comment author can delete their comment
+        allow delete: if isSignedIn() && resource.data.authorId == request.auth.uid;
+      }
     }
 
     match /users/{userId} {

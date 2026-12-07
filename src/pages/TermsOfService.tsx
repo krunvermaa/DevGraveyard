@@ -68,7 +68,7 @@ export const TermsOfService: React.FC = () => {
           4. Disclaimer of Warranties
         </h2>
         <p className="font-sans text-sm text-zinc-400 leading-relaxed">
-          DevGraveyard is provided on an "as is" and "as available" basis without warranties of any kind. We are not liable for accidental data loss, third-party service downtime, or discrepancies in automated AI post-mortem synthesis.
+          DevGraveyard is provided on an "as is" and "as available" basis without warranties of any kind. We are not liable for accidental data loss, third-party service downtime, or user-submitted content accuracy.
         </p>
       </section>
 

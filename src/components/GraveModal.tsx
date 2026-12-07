@@ -11,6 +11,7 @@ import { collection, onSnapshot, getDoc, doc } from 'firebase/firestore';
 import { Link } from 'react-router-dom';
 import { ShareCardModal } from './ShareCardModal';
 import { AuthPromptModal } from './AuthPromptModal';
+import { CommunityDiscussions } from './CommunityDiscussions';
 import { trackRespectPaid } from '../services/analyticsService';
 
 interface GraveModalProps {
@@ -267,7 +268,7 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
         exit={{ scale: 0.96, opacity: 0, y: 12 }}
         transition={{ duration: 0.2, ease: "easeOut" }}
         style={{ transform: 'translate3d(0, 0, 0)', willChange: 'transform, opacity' }}
-        className="relative w-full max-w-lg bg-zinc-950/95 backdrop-blur-xl border border-zinc-800 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] p-4 sm:p-6 flex flex-col items-center text-center gap-3 selection:bg-[#c53030]/20 selection:text-[#c53030] ring-1 ring-white/5 max-h-[90vh] overflow-y-auto overscroll-contain custom-scrollbar"
+        className="relative w-full max-w-2xl bg-zinc-950/95 backdrop-blur-xl border border-zinc-800 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] p-4 sm:p-6 flex flex-col items-center text-center gap-3 selection:bg-[#c53030]/20 selection:text-[#c53030] ring-1 ring-white/5 max-h-[90vh] overflow-y-auto overscroll-contain custom-scrollbar"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Quick Close Button with 44px Touch Target */}
@@ -558,6 +559,11 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
             </button>
           )}
 
+        </div>
+
+        {/* Community Discussions */}
+        <div className="w-full pt-2">
+          <CommunityDiscussions graveId={grave.id} onNavigateAway={onClose} />
         </div>
 
         {/* Close Button */}

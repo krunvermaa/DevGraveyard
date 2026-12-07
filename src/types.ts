@@ -46,6 +46,20 @@ export interface Eulogy {
   created_at: string;
 }
 
+export interface DiscussionComment {
+  id: string;
+  graveId: string;
+  parentId?: string | null;
+  authorId: string;
+  authorUsername: string;
+  authorAvatar?: string;
+  text: string;
+  createdAt: string;
+  helpfulBy?: string[];
+}
+
+export type DiscussionReply = DiscussionComment;
+
 export interface Grave {
   id: string;
   project_name: string;

@@ -16,14 +16,14 @@ const UPCOMING_FEATURES: UpcomingFeature[] = [
     number: '1',
     title: 'LinkedIn Post-Mortem & Mistake Analysis',
     subtitle: 'Turn project failures into career-defining technical post-mortems',
-    description: 'Automated retrospective generator that parses your cause-of-death, tech stack, and lessons learned into polished, thoughtful engineering post-mortems ready for LinkedIn and developer networks.',
+    description: 'Structured retrospective formatter that turns your cause-of-death, tech stack, and lessons learned into polished, thoughtful engineering post-mortems ready for LinkedIn and developer networks.',
     icon: Share2
   },
   {
     number: '2',
-    title: 'AI Codebase Autopsy & Utility Salvager',
+    title: 'Codebase Utility Salvager',
     subtitle: 'Excavate reusable code snippets, helper functions, and configs',
-    description: 'Intelligent code archeology that scans dead repositories to identify, extract, and clean standalone utility functions, Docker configs, and architecture patterns so valuable work is never truly lost.',
+    description: 'Repository archeology that scans dead repositories to identify, extract, and clean standalone utility functions, Docker configs, and architecture patterns so valuable work is never truly lost.',
     icon: FileCode2
   },
   {
@@ -81,6 +81,14 @@ export const Upcoming: React.FC = () => {
               <CheckCircle2 className="w-3.5 h-3.5 text-[#c53030]" /> Live in Cemetery
             </div>
             <ul className="text-[11px] font-mono text-zinc-400 space-y-1">
+              <li className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#c53030]" />
+                <span>IG-Style Cemetery Reels</span>
+              </li>
+              <li className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#c53030]" />
+                <span>Grave Community Discussions</span>
+              </li>
               <li className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#c53030]" />
                 <span>Multi-Factor GraveScore Engine</span>

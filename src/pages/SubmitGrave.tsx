@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { CauseOfDeath, GraveFormData, Grave } from '../types';
 import { submitGrave } from '../services/graveService';
 import { isValidGithubRepoUrl, calculateGraveScore, getGraveTier, calculateGraveScoreBreakdown } from '../services/graveScoreService';
-import { generateAiPostMortem } from '../services/aiPostMortemService';
 import { trackGraveBuried } from '../services/analyticsService';
 import { Input } from '../components/ui/Input';
 import { Textarea } from '../components/ui/Textarea';
@@ -12,7 +11,7 @@ import { Button } from '../components/ui/Button';
 import { GraveCard } from '../components/GraveCard';
 import { useAuth } from '../contexts/AuthContext';
 import { GithubRepoPicker } from "../components/GithubRepoPicker";
-import { Sparkles, ArrowRight, ArrowLeft, Loader2, CheckCircle2, Shield, Code2, Award, Flame } from 'lucide-react';
+import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 type SubmissionState = 'idle' | 'burying' | 'soul-rising' | 'complete';
@@ -34,7 +33,6 @@ export const SubmitGrave: React.FC = () => {
   const { user, userProfile } = useAuth();
   const [submissionState, setSubmissionState] = useState<SubmissionState>('idle');
   const [currentStep, setCurrentStep] = useState<StepNumber>(1);
-  const [isGeneratingAi, setIsGeneratingAi] = useState(false);
   
   const [formData, setFormData] = useState<GraveFormData>({
     project_name: '',
@@ -98,30 +96,6 @@ export const SubmitGrave: React.FC = () => {
   const handlePrevStep = () => {
     if (currentStep > 1) {
       setCurrentStep((prev) => (prev - 1) as StepNumber);
-    }
-  };
-
-  const handleAiPostMortemAssist = async () => {
-    setIsGeneratingAi(true);
-    try {
-      const generated = await generateAiPostMortem({
-        projectName: formData.project_name,
-        causeOfDeath: formData.cause_of_death,
-        livedFor: formData.lived_for,
-        techStack: formData.tech_stack,
-        githubLink: formData.github_link,
-      });
-
-      if (generated) {
-        setFormData(prev => ({ ...prev, lesson_learned: generated }));
-        if (errors.lesson_learned) {
-          setErrors(prev => ({ ...prev, lesson_learned: undefined }));
-        }
-      }
-    } catch (err) {
-      console.error('AI post-mortem generation error:', err);
-    } finally {
-      setIsGeneratingAi(false);
     }
   };
 
@@ -531,35 +505,19 @@ export const SubmitGrave: React.FC = () => {
                 Epitaph & Final Tombstone Preview
               </h2>
               <p className="text-xs text-zinc-400 font-mono">
-                Inscribe your hard-won lesson learned. Use AI assistance if you need inspiration.
+                Write down what actually happened—the architecture trap, the burnout, or what you'd do differently next time.
               </p>
             </div>
 
-            {/* Lesson Learned Field with AI Post-Mortem Assist */}
+            {/* Lesson Learned Field */}
             <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label htmlFor="lesson_learned" className="block text-xs font-mono tracking-widest uppercase text-zinc-300">
-                  THE LESSON LEARNED & EPITAPH *
-                </label>
-                <button
-                  type="button"
-                  onClick={handleAiPostMortemAssist}
-                  disabled={isGeneratingAi}
-                  className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#c53030]/60 bg-[#c53030]/15 hover:bg-[#c53030]/30 text-red-200 text-xs font-mono flex items-center gap-1.5 transition-all cursor-pointer shadow-sm disabled:opacity-50"
-                  title="Generate a personalized post-mortem based on your cause of death and stack"
-                >
-                  {isGeneratingAi ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-red-400" />
-                  ) : (
-                    <Sparkles className="w-3.5 h-3.5 text-red-400" />
-                  )}
-                  <span>{isGeneratingAi ? 'Analyzing Demise...' : '✨ AI Post-Mortem Assist'}</span>
-                </button>
-              </div>
+              <label htmlFor="lesson_learned" className="block text-xs font-mono tracking-widest uppercase text-zinc-300">
+                THE LESSON LEARNED & EPITAPH *
+              </label>
 
               <Textarea 
                 id="lesson_learned"
-                placeholder="What actually went wrong? What would you do differently on your next build? (Or click ✨ AI Post-Mortem Assist above to auto-draft)"
+                placeholder="e.g. Spent three weeks building custom auth and billing before talking to a single user. Next time: ship the core loop in a weekend and validate first."
                 value={formData.lesson_learned}
                 onChange={e => {
                   setFormData({ ...formData, lesson_learned: e.target.value });
@@ -568,6 +526,9 @@ export const SubmitGrave: React.FC = () => {
                 error={errors.lesson_learned}
                 rows={4}
               />
+              <p className="text-[11px] font-mono text-zinc-500">
+                Tip: Specific post-mortems (what broke, what took too long, or what you learned) earn higher GraveScore wisdom points.
+              </p>
             </div>
 
             {/* Interactive Tombstone Tier Preview */}

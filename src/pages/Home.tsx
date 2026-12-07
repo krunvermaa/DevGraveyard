@@ -41,6 +41,10 @@ const FAQS: FaqItem[] = [
     answer: "Pressing F increments the memorial respect counter, triggers rising soul embers, and acknowledges the hours invested into the build. Long pressing the button reveals the list of peers who visited the grave."
   },
   {
+    question: "What are Cemetery Reels and Community Discussions?",
+    answer: "Cemetery Reels lets you browse buried projects in an IG-style vertical snap-scrolling feed with quick actions for respects, discussions, and sharing, or switch to Grid View anytime. Opening any grave also reveals Community Discussions where developers can share post-mortem takeaways and reply to fellow builders."
+  },
+  {
     question: "Can I edit or delete my grave if I decide to revive the project?",
     answer: "Yes. You retain full control over your memorials. Through your developer profile Crypt, you can view your buried projects, update the details, or delete them whenever you want."
   },
@@ -196,7 +200,7 @@ export const Home: React.FC = () => {
               </div>
               <h3 className="font-mono text-lg font-semibold text-white">The Cemetery Feed</h3>
               <p className="text-xs sm:text-sm text-zinc-400 font-sans leading-relaxed">
-                Browse projects laid to rest by the community. Filter by programming language, framework, or cause of death such as Scope Creep, Technical Roadblocks, or Market Fit Missing.
+                Browse projects in IG-style <strong className="text-zinc-200">Reels Mode</strong> with vertical snap-scrolling or switch to classic <strong className="text-zinc-200">Grid View</strong>. Filter by language, framework, or cause of death such as Scope Creep, Technical Roadblocks, or Market Fit Missing.
               </p>
             </div>
             <div className="pt-4 border-t border-zinc-900">
@@ -238,9 +242,9 @@ export const Home: React.FC = () => {
                 </span>
                 <span className="font-mono text-[10px] text-zinc-500 uppercase tracking-widest">Tributes</span>
               </div>
-              <h3 className="font-mono text-lg font-semibold text-white">Pay Respects &amp; Eulogies</h3>
+              <h3 className="font-mono text-lg font-semibold text-white">Pay Respects &amp; Discussions</h3>
               <p className="text-xs sm:text-sm text-zinc-400 font-sans leading-relaxed">
-                Press F to salute hours put into terminal windows. Leave technical thoughts on the Eulogy Wall, or dispatch a memorial directly to a peer developer.
+                Press F to salute hours put into terminal windows. Open any grave to join <strong className="text-zinc-200">Community Discussions</strong>, leave eulogies, or dispatch a memorial directly to a peer developer.
               </p>
             </div>
             <div className="pt-4 border-t border-zinc-900">

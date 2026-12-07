@@ -30,7 +30,7 @@ Every software engineer maintains a closet of forgotten repositories—grand ide
 
 DevGraveyard transforms developer guilt into collective knowledge:
 1. **Catharsis**: Inscribe an epitaph and lay your dead repo to rest.
-2. **Analysis**: AI-assisted autopsies extract root causes, missed signals, and lessons learned.
+2. **Analysis & Discussion**: Structured post-mortems and community discussions extract root causes, missed signals, and lessons learned.
 3. **Respect**: The community pays respects, lights candles, and recites eulogies.
 
 ```
@@ -76,13 +76,13 @@ DevGraveyard transforms developer guilt into collective knowledge:
 - High-fidelity exportable digital gravestones generated on the fly using `html2canvas`.
 - Includes customized gothic typography, project cause-of-death ribbons, dynamic QR codes pointing directly to the grave URL, and one-click download for sharing on X (Twitter), LinkedIn, or Discord.
 
-### 6. 🧠 AI Failure Post-Mortems
-- Built-in Gemini 1.5 Flash synthesis engine paired with an offline heuristic fallback autopsy generator.
-- Generates structured, evidence-grounded post-mortems featuring:
-  - Primary root cause hypothesis
-  - Warning signs missed during development
-  - Systemic failure taxonomy
-  - Actionable 5-point prevention checklist for future endeavors
+### 6. 🎞️ Cemetery Reels
+- IG-style vertical snap-scrolling feed for browsing buried projects one tombstone at a time, with a toggleable **Grid View** for traditional filtering and search.
+- Features a right-side quick-action rail to pay respects, jump into discussions, inspect GitHub links, or share memorial cards.
+
+### 7. 💬 Community Discussions
+- Dedicated discussion threads inside every grave modal and standalone grave view.
+- Developers can share post-mortem takeaways, war stories, and replies with fellow builders, backed by real-time Firestore persistence.
 
 ---
 
@@ -98,9 +98,9 @@ DevGraveyard Architecture
                │                              │
                ▼                              ▼
     ┌──────────────────────┐      ┌───────────────────────┐
-    │  Firebase Firestore  │      │   Google Gemini API   │
-    │  & OAuth (GitHub)    │      │   (Post-Mortem LLM)   │
-    │  Strict Sec Rules    │      │   + Fallback Engine   │
+    │  Firebase Firestore  │      │    Vercel Hosting     │
+    │  & OAuth (GitHub)    │      │    & Web Analytics    │
+    │  Strict Sec Rules    │      │    Static Edge CDN    │
     └──────────────────────┘      └───────────────────────┘
 ```
 
@@ -144,9 +144,6 @@ VITE_FIREBASE_PROJECT_ID=your_project_id
 VITE_FIREBASE_STORAGE_BUCKET=your_project.firebasestorage.app
 VITE_FIREBASE_MESSAGING_SENDER_ID=your_messaging_sender_id
 VITE_FIREBASE_APP_ID=your_app_id
-
-# Optional: Gemini API Key for dynamic LLM post-mortem synthesis
-VITE_GEMINI_API_KEY=your_gemini_api_key
 ```
 
 ### 4. Run development server

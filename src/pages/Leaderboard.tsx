@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { db } from '../firebase';
-import { collection, query, getDocs } from 'firebase/firestore';
+import { getGraves } from '../services/graveService';
 import { Grave } from '../types';
 import { calculateGraveScore } from '../services/graveScoreService';
+import { sanitizeSafeUrl } from '../utils/security';
 import { GraveModal } from '../components/GraveModal';
 import { Loader2, Trophy, Flame, ScrollText, Link as LinkIcon, Sparkles } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
@@ -15,19 +15,24 @@ export const Leaderboard: React.FC = () => {
   useEffect(() => {
     const fetchLeaderboard = async () => {
       try {
-        const q = query(collection(db, 'graves'));
-        const snapshot = await getDocs(q);
-        let allGraves = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Grave));
-        
-        // Filter those with github link and sort by GraveScore
-        allGraves = allGraves.filter(g => g.github_link);
-        
+        const fetched = await getGraves();
+        let allGraves = fetched.map(grave => {
+          if (grave.is_anonymous) {
+            const { user_id: _uid, user_name: _uname, user_avatar: _uavatar, ...rest } = grave;
+            return rest as Grave;
+          }
+          return grave;
+        });
+
+        // Filter those with valid safe github link and sort by GraveScore
+        allGraves = allGraves.filter(g => Boolean(g.github_link && sanitizeSafeUrl(g.github_link)));
+
         allGraves.sort((a, b) => {
           const scoreA = calculateGraveScore(a);
           const scoreB = calculateGraveScore(b);
           return scoreB - scoreA;
         });
-        
+
         setGraves(allGraves.slice(0, 50)); // Top 50
       } catch (err) {
         console.error(err);
@@ -109,10 +114,10 @@ export const Leaderboard: React.FC = () => {
                         {grave.project_name}
                       </h3>
                       <div className="text-xs text-zinc-500 font-mono flex items-center justify-center sm:justify-start gap-2 mt-1 flex-wrap">
-                        <span>By @{grave.user_name || 'unknown'}</span>
+                        <span>{grave.is_anonymous ? 'By Anonymous' : `By @${grave.user_name || 'unknown'}`}</span>
                         <span>•</span>
                         <a 
-                          href={grave.github_link} 
+                          href={sanitizeSafeUrl(grave.github_link || '') || '#'} 
                           target="_blank" 
                           rel="noopener noreferrer" 
                           onClick={e => e.stopPropagation()} 

@@ -180,7 +180,7 @@ export const Landing: React.FC = () => {
           </p>
 
           <p className="text-xs sm:text-sm md:text-base text-zinc-400 max-w-2xl mx-auto font-sans leading-relaxed pt-1">
-            Every engineer has a folder full of half-built CLIs, weekend SaaS experiments, custom game engines, and branches untouched since 2023. Give them a proper headstone, write down what actually killed the build, and share the post-mortem with developers who have been there.
+            Every engineer has a folder full of half built CLIs, weekend SaaS experiments, custom game engines, and branches untouched since years. Give them a proper headstone, write down what actually killed the build, and share the post mortem with developers who have been there.
           </p>
         </div>
 
@@ -285,15 +285,15 @@ export const Landing: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {/* Feature 1: Cemetery Reels & Grid */}
+          {/* Feature 1: Cemetery SCROLL & Grid */}
           <div className="p-6 rounded-xl border border-zinc-800 bg-surface/60 backdrop-blur-sm space-y-3 hover:border-[#c53030]/60 transition-all flex flex-col justify-between">
             <div className="space-y-3">
               <div className="w-10 h-10 rounded-lg bg-[#c53030]/10 border border-[#c53030]/30 flex items-center justify-center text-[#c53030]">
                 <Film className="w-5 h-5" />
               </div>
-              <h3 className="font-mono text-lg font-semibold text-white">Cemetery Reels & Grid</h3>
+              <h3 className="font-mono text-lg font-semibold text-white">Cemetery SCROLL & Grid</h3>
               <p className="text-xs sm:text-sm text-zinc-400 font-sans leading-relaxed">
-                Flip through fallen projects one headstone at a time in Reels mode, or switch to the full cemetery grid to filter by cause of death and tech stack.
+                Flip through fallen projects one headstone at a time in full-screen SCROLL mode, or switch to the full cemetery grid to filter by cause of death and tech stack.
               </p>
             </div>
             <div className="pt-4 border-t border-zinc-900 text-[11px] font-mono text-zinc-500">

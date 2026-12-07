@@ -5,13 +5,12 @@ import { motion, AnimatePresence } from 'motion/react';
 import { pressF, dropEulogy, unpressF, deleteEulogy, deleteGrave } from '../services/graveService';
 import { shareGraveWithFriend } from '../services/userService';
 import { useAuth } from '../contexts/AuthContext';
-import { Loader2, Share2, Trash2, Image as ImageIcon, X } from 'lucide-react';
+import { Loader2, Share2, Trash2, Image as ImageIcon, X, MessageSquare } from 'lucide-react';
 import { db } from '../firebase';
 import { collection, onSnapshot, getDoc, doc } from 'firebase/firestore';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ShareCardModal } from './ShareCardModal';
 import { AuthPromptModal } from './AuthPromptModal';
-import { CommunityDiscussions } from './CommunityDiscussions';
 import { trackRespectPaid } from '../services/analyticsService';
 
 interface GraveModalProps {
@@ -21,6 +20,7 @@ interface GraveModalProps {
 
 export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
   const { user, userProfile } = useAuth();
+  const navigate = useNavigate();
   const currentUserDisplayName = userProfile?.username || 'Unknown';
   const [respects, setRespects] = useState(grave.respects || 0);
   const [ripsList, setRipsList] = useState<string[]>(grave.rips || []);
@@ -36,7 +36,11 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   
   const [graveOwnerUsername, setGraveOwnerUsername] = useState<string | null>(
-    (grave.user_id === user?.uid && userProfile?.username) ? userProfile.username : grave.user_name || null
+    grave.is_anonymous
+      ? null
+      : (grave.user_id === user?.uid && userProfile?.username)
+        ? userProfile.username
+        : grave.user_name || null
   );
 
   const [showShareCard, setShowShareCard] = useState(false);
@@ -62,6 +66,10 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
   }, []);
 
   useEffect(() => {
+    if (grave.is_anonymous) {
+      setGraveOwnerUsername(null);
+      return;
+    }
     if (grave.user_id) {
       const fetchUsername = async () => {
         try {
@@ -80,7 +88,7 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
          fetchUsername();
       }
     }
-  }, [grave.user_id, user?.uid, userProfile?.username]);
+  }, [grave.is_anonymous, grave.user_id, user?.uid, userProfile?.username]);
 
   // Close on Escape
   useEffect(() => {
@@ -237,7 +245,7 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
              grave={grave}
              respects={respects}
              eulogiesCount={eulogies.length}
-             graveOwnerUsername={graveOwnerUsername}
+             graveOwnerUsername={grave.is_anonymous ? null : graveOwnerUsername}
              onClose={() => setShowShareCard(false)}
           />
         )}
@@ -268,13 +276,13 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
         exit={{ scale: 0.96, opacity: 0, y: 12 }}
         transition={{ duration: 0.2, ease: "easeOut" }}
         style={{ transform: 'translate3d(0, 0, 0)', willChange: 'transform, opacity' }}
-        className="relative w-full max-w-2xl bg-zinc-950/95 backdrop-blur-xl border border-zinc-800 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] p-4 sm:p-6 flex flex-col items-center text-center gap-3 selection:bg-[#c53030]/20 selection:text-[#c53030] ring-1 ring-white/5 max-h-[90vh] overflow-y-auto overscroll-contain custom-scrollbar"
+        className="relative w-full max-w-2xl bg-zinc-950/95 backdrop-blur-xl border border-zinc-800 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] p-4 sm:p-5 flex flex-col items-center text-center gap-2 sm:gap-2.5 selection:bg-[#c53030]/20 selection:text-[#c53030] ring-1 ring-white/5 max-h-[94vh] overflow-y-auto overscroll-contain custom-scrollbar"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Quick Close Button with 44px Touch Target */}
         <button
           onClick={onClose}
-          className="min-h-[44px] min-w-[44px] p-2 flex items-center justify-center absolute top-2.5 right-2.5 sm:top-4 sm:right-4 text-zinc-400 hover:text-white hover:bg-white/10 rounded-full transition-colors z-20 border border-transparent hover:border-zinc-700/60 cursor-pointer"
+          className="min-h-[44px] min-w-[44px] p-2 flex items-center justify-center absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 text-zinc-400 hover:text-white hover:bg-white/10 rounded-full transition-colors z-20 border border-transparent hover:border-zinc-700/60 cursor-pointer"
           aria-label="Close modal"
         >
           <X className="w-5 h-5" />
@@ -284,19 +292,24 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
         <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#c53030]/30 to-transparent opacity-50" />
         
         {/* Cause of Death Badge */}
-        <span className="inline-block px-3 py-1 bg-[#c53030]/10 border border-[#c53030]/30 rounded-full text-xs font-mono uppercase tracking-widest text-[#c53030]">
+        <span className="inline-block px-2.5 py-0.5 bg-[#c53030]/10 border border-[#c53030]/30 rounded-full text-[11px] font-mono uppercase tracking-widest text-[#c53030]">
           {grave.cause_of_death}
         </span>
 
         {/* Project Name */}
-        <h2 className="text-3xl sm:text-4xl font-bold font-sans text-zinc-100 tracking-tight">
+        <h2 className="text-2xl sm:text-3xl font-bold font-sans text-zinc-100 tracking-tight line-clamp-2 px-6">
           {grave.project_name}
         </h2>
 
         {/* Metadata */}
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs font-mono text-zinc-500">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs font-mono text-zinc-500">
           <span>Lived: {grave.lived_for}</span>
-          {graveOwnerUsername && (
+          {grave.is_anonymous ? (
+            <>
+              <span>•</span>
+              <span className="text-zinc-400">Anonymous Builder</span>
+            </>
+          ) : graveOwnerUsername ? (
             <>
               <span>•</span>
               <Link 
@@ -307,7 +320,7 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
                 @{graveOwnerUsername}
               </Link>
             </>
-          )}
+          ) : null}
           {grave.github_link && (
             <>
               <span>•</span>
@@ -325,30 +338,30 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
 
         {/* Tech Stack */}
         {grave.tech_stack && (
-          <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
-            {grave.tech_stack.split(',').map((tech, i) => (
-              <span key={i} className="px-2 py-0.5 bg-zinc-900 border border-zinc-800 rounded text-[11px] font-mono text-zinc-400">
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {grave.tech_stack.split(',').slice(0, 6).map((tech, i) => (
+              <span key={i} className="px-2 py-0.5 bg-zinc-900 border border-zinc-800 rounded text-[10px] font-mono text-zinc-400">
                 {tech.trim()}
               </span>
             ))}
           </div>
         )}
 
-        <div className="w-full h-px bg-zinc-800/80 my-2" />
+        <div className="w-full h-px bg-zinc-800/80 my-1" />
 
         {/* The Lesson Learned */}
-        <div className="space-y-1 max-w-md">
+        <div className="space-y-0.5 max-w-lg">
           <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-600 block">
             Epitaph & Lesson Learned
           </span>
-          <p className="font-serif italic text-base sm:text-lg text-zinc-300 leading-relaxed">
+          <p className="font-serif italic text-sm sm:text-base text-zinc-300 leading-snug line-clamp-3">
             "{grave.lesson_learned}"
           </p>
         </div>
 
         {/* Action Controls */}
-        <div className="w-full flex flex-col gap-4 pt-3">
-          <div className="flex items-center justify-between border-t border-b border-zinc-800/60 py-3 px-2">
+        <div className="w-full flex flex-col gap-2.5 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-b border-zinc-800/60 py-2.5 px-1">
             
             {/* Respects Button */}
             <div className="relative">
@@ -381,7 +394,20 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
             </div>
 
             {/* Right side buttons */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              {/* Discussions Page Button */}
+              <button
+                onClick={() => {
+                  onClose();
+                  navigate(`/grave/${grave.id}/discussions`);
+                }}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-300 hover:text-white hover:border-[#c53030]/50 hover:bg-[#c53030]/10 transition-colors text-xs font-mono tracking-wider cursor-pointer"
+                title="Open Discussions"
+              >
+                <MessageSquare className="w-3.5 h-3.5 text-[#c53030]" />
+                <span>Discussions</span>
+              </button>
+
               {/* Memorial Share Card Button */}
               <button
                 onClick={() => setShowShareCard(true)}
@@ -473,7 +499,7 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
           </div>
 
           {/* Eulogies Feed */}
-          <div className="flex flex-col gap-2 text-left w-full max-h-[160px] overflow-y-auto custom-scrollbar pr-1">
+          <div className="flex flex-col gap-1.5 text-left w-full max-h-[110px] sm:max-h-[130px] overflow-y-auto custom-scrollbar pr-1">
             <h4 className="text-xs font-mono uppercase tracking-widest text-[#c53030]/80 flex items-center gap-2 sticky top-0 bg-zinc-950/95 py-1 z-10">
               <span>Eulogies</span>
               <span className="px-1.5 py-0.5 bg-[#c53030]/10 rounded-md text-[10px]">{eulogies.length}</span>
@@ -551,7 +577,7 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
             >
               <span className="flex items-center gap-2">
                 <span className="text-[#c53030]">🗝️</span>
-                <span>Enter sanctuary to inscribe a eulogy...</span>
+                <span>Enter cemetery to inscribe a eulogy...</span>
               </span>
               <span className="text-[10px] uppercase tracking-wider text-[#c53030] group-hover:underline">
                 Sign in &rarr;
@@ -561,13 +587,8 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
 
         </div>
 
-        {/* Community Discussions */}
-        <div className="w-full pt-2">
-          <CommunityDiscussions graveId={grave.id} onNavigateAway={onClose} />
-        </div>
-
         {/* Close Button */}
-        <div className="pt-2">
+        <div className="pt-1">
              <button 
                 onClick={onClose}
                 className="group relative px-4 py-2 text-xs font-mono text-zinc-400 hover:text-[#c53030] transition-colors uppercase tracking-widest cursor-pointer"

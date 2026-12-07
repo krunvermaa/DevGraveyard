@@ -112,7 +112,7 @@ export const Login: React.FC = () => {
           </div>
 
           <span className="font-mono text-[10px] uppercase tracking-widest text-[#c53030] block">
-            Sanctuary Gateway
+            Cemetery Gateway
           </span>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white font-mono">
             Enter the Graveyard

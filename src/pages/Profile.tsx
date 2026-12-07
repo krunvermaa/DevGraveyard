@@ -46,9 +46,14 @@ export const Profile: React.FC = () => {
     }
   }, [user]);
 
+  const publicGraves = useMemo(
+    () => graves.filter(grave => !grave.is_anonymous),
+    [graves]
+  );
+
   const techStats = useMemo(() => {
     const stats: Record<string, number> = {};
-    graves.forEach(grave => {
+    publicGraves.forEach(grave => {
       if (grave.tech_stack) {
         const tags = grave.tech_stack.split(',').map(t => t.trim()).filter(Boolean);
         tags.forEach(tag => {
@@ -57,7 +62,7 @@ export const Profile: React.FC = () => {
       }
     });
     return Object.entries(stats).sort((a, b) => b[1] - a[1]);
-  }, [graves]);
+  }, [publicGraves]);
 
   const totalGraveScore = useMemo(() => calculateUserTotalScore(graves), [graves]);
 
@@ -132,7 +137,7 @@ export const Profile: React.FC = () => {
               
               <div className="flex flex-wrap justify-center sm:justify-start gap-6 sm:gap-8">
                 <div className="flex flex-col items-center sm:items-start">
-                  <span className="text-2xl font-bold text-zinc-200">{graves.length}</span>
+                  <span className="text-2xl font-bold text-zinc-200">{publicGraves.length}</span>
                   <span className="text-[10px] uppercase tracking-widest text-zinc-500">Graves</span>
                 </div>
                 <div className="flex flex-col items-center sm:items-start">
@@ -195,7 +200,7 @@ export const Profile: React.FC = () => {
             <div className="w-full pt-3 border-t border-zinc-800/80 flex items-center justify-between text-[11px] font-mono text-zinc-400 px-1">
               <span className="text-zinc-500">Tributes & Wisdom</span>
               <span className="text-zinc-300 font-medium">
-                {graves.length} {graves.length === 1 ? 'project' : 'projects'} laid to rest
+                {publicGraves.length} {publicGraves.length === 1 ? 'project' : 'projects'} laid to rest
               </span>
             </div>
           </div>
@@ -239,7 +244,7 @@ export const Profile: React.FC = () => {
             <div className="flex justify-center py-12">
               <Loader2 className="w-8 h-8 text-[#c53030] animate-spin" />
             </div>
-          ) : graves.length === 0 ? (
+          ) : publicGraves.length === 0 ? (
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -248,7 +253,7 @@ export const Profile: React.FC = () => {
               <div className="text-5xl mb-4 opacity-80">🪦</div>
               <h3 className="text-xl font-bold text-zinc-200 mb-2 font-serif">No Graves Yet</h3>
               <p className="text-zinc-400 font-mono text-sm mb-6 text-center max-w-sm">
-                Your graveyard is empty. It's time to lay your first abandoned project to rest.
+                Your cemetery is empty. It's time to lay your first abandoned project to rest.
               </p>
               <Link to="/submit">
                 <Button className="bg-zinc-800 text-[#c53030] border border-[#c53030]/30 hover:bg-[#c53030]/10 hover:border-[#c53030]/50 font-mono">
@@ -259,7 +264,7 @@ export const Profile: React.FC = () => {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-x-8 gap-y-32 md:gap-y-40 mt-12 px-2">
               <AnimatePresence>
-                {graves.map((grave, index) => (
+                {publicGraves.map((grave, index) => (
                   <motion.div
                     key={grave.id}
                     initial={{ opacity: 0, y: 20 }}

@@ -37,7 +37,7 @@ export const CookieNotice: React.FC = () => {
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 text-zinc-300 font-mono font-medium">
           <Shield className="w-4 h-4 text-[#c53030] shrink-0" />
-          <span>Sanctuary Privacy & Storage</span>
+          <span>Cemetery Privacy & Storage</span>
         </div>
         <button
           onClick={handleDismiss}

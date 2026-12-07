@@ -11,32 +11,23 @@ import { Button } from '../components/ui/Button';
 import { GraveCard } from '../components/GraveCard';
 import { useAuth } from '../contexts/AuthContext';
 import { GithubRepoPicker } from "../components/GithubRepoPicker";
-import { ArrowRight, ArrowLeft } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 type SubmissionState = 'idle' | 'burying' | 'soul-rising' | 'complete';
 type StepNumber = 1 | 2 | 3;
-
-const QUICK_CAUSE_CHIPS = [
-  'Scope Creep',
-  'Framework Fatigue',
-  'Burnout',
-  'Abandoned Prototypes',
-  'Solitary Maintenance',
-  'Lack of Time',
-  'Market Fit Missing',
-  'Technical Roadblocks'
-];
 
 export const SubmitGrave: React.FC = () => {
   const navigate = useNavigate();
   const { user, userProfile } = useAuth();
   const [submissionState, setSubmissionState] = useState<SubmissionState>('idle');
   const [currentStep, setCurrentStep] = useState<StepNumber>(1);
+  const [selectedCause, setSelectedCause] = useState<string>(CauseOfDeath.SCOPE_CREEP);
+  const [customCause, setCustomCause] = useState<string>('');
   
   const [formData, setFormData] = useState<GraveFormData>({
     project_name: '',
-    cause_of_death: 'Scope Creep',
+    cause_of_death: CauseOfDeath.SCOPE_CREEP,
     lived_for: '',
     lesson_learned: '',
     tech_stack: '',
@@ -60,10 +51,16 @@ export const SubmitGrave: React.FC = () => {
     return Object.keys(newErrors).length === 0;
   };
 
+  const getEffectiveCause = () =>
+    selectedCause === CauseOfDeath.OTHER ? customCause.trim() : selectedCause;
+
   const validateStep2 = () => {
     const newErrors: Partial<Record<keyof GraveFormData, string>> = {};
-    if (!formData.cause_of_death.trim()) {
-      newErrors.cause_of_death = "Please specify a cause of death for the autopsy.";
+    if (!getEffectiveCause()) {
+      newErrors.cause_of_death =
+        selectedCause === CauseOfDeath.OTHER
+          ? "Please enter your custom cause of death."
+          : "Please specify a cause of death for the autopsy.";
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -72,7 +69,13 @@ export const SubmitGrave: React.FC = () => {
   const validateAll = () => {
     const newErrors: Partial<Record<keyof GraveFormData, string>> = {};
     if (!formData.project_name.trim()) newErrors.project_name = "Required for inscription.";
-    if (!formData.lesson_learned.trim()) newErrors.lesson_learned = "Please share your hard-won wisdom.";
+    if (!getEffectiveCause()) {
+      newErrors.cause_of_death =
+        selectedCause === CauseOfDeath.OTHER
+          ? "Please enter your custom cause of death."
+          : "Please specify a cause of death for the autopsy.";
+    }
+    if (!formData.lesson_learned.trim()) newErrors.lesson_learned = "Please share what happened.";
     if (formData.lesson_learned.trim().length < 10) newErrors.lesson_learned = "Elaborate slightly more (at least 10 characters).";
     
     if (formData.github_link && formData.github_link.trim() !== '') {
@@ -103,25 +106,31 @@ export const SubmitGrave: React.FC = () => {
     e.preventDefault();
     if (!validateAll()) {
       if (!formData.project_name.trim()) setCurrentStep(1);
+      else if (!getEffectiveCause()) setCurrentStep(2);
       else if (!formData.lesson_learned.trim() || formData.lesson_learned.trim().length < 10) setCurrentStep(3);
       return;
     }
+
+    const submissionData: GraveFormData = {
+      ...formData,
+      cause_of_death: getEffectiveCause(),
+    };
 
     // Start Burial Animation Sequence
     setSubmissionState('burying');
     
     try {
       await submitGrave(
-        formData, 
+        submissionData, 
         user?.uid, 
         userProfile?.username || undefined,
         userProfile?.photoURL || user?.photoURL || undefined
       );
 
       // Anonymous analytics tracking
-      trackGraveBuried(formData.cause_of_death, {
-        tech_stack: formData.tech_stack,
-        is_anonymous: formData.is_anonymous,
+      trackGraveBuried(submissionData.cause_of_death, {
+        tech_stack: submissionData.tech_stack,
+        is_anonymous: submissionData.is_anonymous,
       });
       
       // Step 2: Transition to soul rising after grave descends (2.5s)
@@ -152,12 +161,10 @@ export const SubmitGrave: React.FC = () => {
     }
   };
 
-  const causeOptions = [
-    ...QUICK_CAUSE_CHIPS.map(c => ({ value: c, label: c })),
-    ...Object.values(CauseOfDeath)
-      .filter(c => !QUICK_CAUSE_CHIPS.includes(c))
-      .map(c => ({ value: c, label: c }))
-  ];
+  const causeOptions = Object.values(CauseOfDeath).map(c => ({
+    value: c,
+    label: c
+  }));
 
   // Preview Grave for calculation and animation
   const previewGrave: Grave = {
@@ -187,7 +194,7 @@ export const SubmitGrave: React.FC = () => {
           <div className="absolute z-20 flex flex-col items-center">
             <div className="w-5 h-5 rounded-full bg-[#c53030] shadow-[0_0_50px_15px_rgba(223,54,54,0.7)] animate-soul-rise" />
             <span className="mt-4 font-mono text-xs uppercase tracking-widest text-[#f87171] animate-pulse">
-              Transcending the physical server...
+              Laying the repository to rest...
             </span>
           </div>
         )}
@@ -200,10 +207,10 @@ export const SubmitGrave: React.FC = () => {
               {formData.project_name || 'Project'} laid to rest.
             </h2>
             <p className="text-[#c53030] font-mono text-xs sm:text-sm uppercase tracking-widest">
-              May its code find peace in the eternal void.
+              May its commits rest in peace.
             </p>
             <p className="text-zinc-500 font-mono text-xs">
-              Redirecting to the sacred grounds...
+              Returning to the cemetery...
             </p>
           </div>
         )}
@@ -236,7 +243,7 @@ export const SubmitGrave: React.FC = () => {
           Bury a Departed Project
         </h1>
         <p className="text-zinc-400 font-serif italic text-sm sm:text-base max-w-lg mx-auto">
-          "Every abandoned repository was once a dream. Commemorate the build, archive the wisdom, and free your mind."
+          "Every abandoned repository started with a commit. Document what happened, keep the lesson, and move on."
         </p>
       </div>
 
@@ -327,7 +334,7 @@ export const SubmitGrave: React.FC = () => {
             <Input 
               id="project_name"
               label="NAME OF THE DEPARTED *"
-              placeholder="e.g. HyperGraph, CryptoSnack, TodoFlow, NeuroMesh"
+              placeholder="e.g. InvoiceKit, HabitTracker, PixelNotes"
               value={formData.project_name}
               onChange={e => {
                 setFormData({ ...formData, project_name: e.target.value });
@@ -369,16 +376,31 @@ export const SubmitGrave: React.FC = () => {
               />
             </div>
 
-            <div className="flex items-center gap-3 pt-2">
-              <input 
-                type="checkbox" 
-                id="is_anonymous"
-                checked={formData.is_anonymous}
-                onChange={e => setFormData({ ...formData, is_anonymous: e.target.checked })}
-                className="appearance-none h-4 w-4 border border-zinc-700 bg-zinc-900 checked:bg-[#c53030]/20 checked:border-[#c53030] focus:ring-0 focus:outline-none transition-all duration-300 cursor-pointer rounded"
-              />
-              <label htmlFor="is_anonymous" className="text-xs font-mono text-zinc-300 uppercase tracking-wide cursor-pointer hover:text-[#c53030] transition-colors">
-                Bury in an unmarked grave (Anonymous / hide author)
+            <div className="pt-2">
+              <label
+                htmlFor="is_anonymous"
+                className="inline-flex items-center gap-3 cursor-pointer group select-none min-h-[44px]"
+              >
+                <input
+                  type="checkbox"
+                  id="is_anonymous"
+                  checked={formData.is_anonymous}
+                  onChange={e => setFormData({ ...formData, is_anonymous: e.target.checked })}
+                  className="sr-only peer"
+                />
+                <span
+                  aria-hidden="true"
+                  className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 transition-all duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-[#c53030]/60 ${
+                    formData.is_anonymous
+                      ? 'bg-[#c53030] border-[#c53030] text-white shadow-[0_0_10px_rgba(197,48,48,0.4)]'
+                      : 'bg-zinc-900 border-zinc-700 group-hover:border-zinc-500'
+                  }`}
+                >
+                  {formData.is_anonymous && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                </span>
+                <span className="text-xs font-mono text-zinc-300 uppercase tracking-wide group-hover:text-white transition-colors">
+                  Bury in an unmarked grave (Anonymous / hide author)
+                </span>
               </label>
             </div>
 
@@ -415,39 +437,24 @@ export const SubmitGrave: React.FC = () => {
               </p>
             </div>
 
-            {/* Quick-Select Cause of Death Chips */}
-            <div className="space-y-2">
-              <label className="block text-xs font-mono tracking-widest uppercase text-zinc-400">
-                QUICK-SELECT PRIMARY CAUSE OF DEATH
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {QUICK_CAUSE_CHIPS.map((chip) => {
-                  const isSelected = formData.cause_of_death === chip;
-                  return (
-                    <button
-                      key={chip}
-                      type="button"
-                      onClick={() => setFormData(prev => ({ ...prev, cause_of_death: chip }))}
-                      className={`min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-mono transition-all cursor-pointer ${
-                        isSelected
-                          ? 'bg-[#c53030]/20 border-[#c53030] text-red-300 font-bold shadow-[0_0_12px_rgba(197,48,48,0.3)]'
-                          : 'bg-zinc-900/80 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
-                      }`}
-                    >
-                      {chip}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <Select 
                 id="cause_of_death"
-                label="CAUSE OF DEATH (CUSTOM / FULL LIST)"
+                label="CAUSE OF DEATH *"
                 options={causeOptions}
-                value={formData.cause_of_death}
-                onChange={e => setFormData({ ...formData, cause_of_death: e.target.value as string })}
+                value={selectedCause}
+                onChange={e => {
+                  const val = e.target.value;
+                  setSelectedCause(val);
+                  setFormData(prev => ({
+                    ...prev,
+                    cause_of_death: val === CauseOfDeath.OTHER ? customCause : val
+                  }));
+                  if (errors.cause_of_death) {
+                    setErrors(prev => ({ ...prev, cause_of_death: undefined }));
+                  }
+                }}
+                error={selectedCause !== CauseOfDeath.OTHER ? errors.cause_of_death : undefined}
               />
               <Input 
                 id="lived_for"
@@ -458,6 +465,25 @@ export const SubmitGrave: React.FC = () => {
               />
             </div>
 
+            {selectedCause === CauseOfDeath.OTHER && (
+              <Input
+                id="custom_cause_of_death"
+                label="CUSTOM CAUSE OF DEATH *"
+                placeholder="e.g. API deprecated overnight, Ran out of runway"
+                value={customCause}
+                onChange={e => {
+                  const val = e.target.value;
+                  setCustomCause(val);
+                  setFormData(prev => ({ ...prev, cause_of_death: val }));
+                  if (errors.cause_of_death) {
+                    setErrors(prev => ({ ...prev, cause_of_death: undefined }));
+                  }
+                }}
+                error={errors.cause_of_death}
+                maxLength={80}
+              />
+            )}
+
             <Input 
               id="tech_stack"
               label="TECHNOLOGY STACK (COMMA-SEPARATED)"
@@ -466,7 +492,7 @@ export const SubmitGrave: React.FC = () => {
               onChange={e => setFormData({ ...formData, tech_stack: e.target.value })}
             />
 
-            <div className="pt-4 flex items-center justify-between gap-3">
+            <div className="pt-4 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
               <Button
                 type="button"
                 onClick={handlePrevStep}
@@ -527,7 +553,7 @@ export const SubmitGrave: React.FC = () => {
                 rows={4}
               />
               <p className="text-[11px] font-mono text-zinc-500">
-                Tip: Specific post-mortems (what broke, what took too long, or what you learned) earn higher GraveScore wisdom points.
+                Share what broke, what took too long, or what you would do differently next time.
               </p>
             </div>
 
@@ -559,13 +585,13 @@ export const SubmitGrave: React.FC = () => {
               {/* Score Breakdown Pills */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono pt-1">
                 <div className="p-2 rounded-lg bg-zinc-900/80 border border-zinc-800/80 flex flex-col">
-                  <span className="text-zinc-500 uppercase text-[9px]">Wisdom</span>
-                  <span className="text-zinc-200 font-bold">+{scoreBreakdown.lessonsWisdom} pts</span>
+                  <span className="text-zinc-500 uppercase text-[9px]">Completeness</span>
+                  <span className="text-zinc-200 font-bold">+{scoreBreakdown.completenessBonus} pts</span>
                 </div>
                 <div className="p-2 rounded-lg bg-zinc-900/80 border border-zinc-800/80 flex flex-col">
                   <span className="text-zinc-500 uppercase text-[9px]">Open Source</span>
                   <span className={formData.github_link ? "text-emerald-400 font-bold" : "text-zinc-500 font-bold"}>
-                    +{scoreBreakdown.openSourceSanctity} pts
+                    +{scoreBreakdown.openSourceArchive} pts
                   </span>
                 </div>
                 <div className="p-2 rounded-lg bg-zinc-900/80 border border-zinc-800/80 flex flex-col">
@@ -620,7 +646,7 @@ export const SubmitGrave: React.FC = () => {
           onClick={() => navigate('/cemetery')} 
           className="min-h-[44px] px-3 py-2 text-xs font-mono text-zinc-400 hover:text-white transition-colors uppercase tracking-widest border-b border-transparent hover:border-zinc-500 cursor-pointer"
         >
-          [ Cancel and Return to Graveyard ]
+          [ Cancel and Return to Cemetery ]
         </button>
       </div>
     </div>

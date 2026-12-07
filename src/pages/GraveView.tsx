@@ -77,7 +77,7 @@ export const GraveView: React.FC = () => {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
         <h2 className="text-2xl font-bold text-white mb-4">Grave Not Found</h2>
-        <button onClick={() => navigate('/cemetery')} className="text-[#c53030] hover:underline font-mono">Return to Graveyard</button>
+        <button onClick={() => navigate('/cemetery')} className="text-[#c53030] hover:underline font-mono">Return to Cemetery</button>
       </div>
     );
   }

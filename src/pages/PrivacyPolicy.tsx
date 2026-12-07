@@ -11,7 +11,7 @@ export const PrivacyPolicy: React.FC = () => {
           className="inline-flex items-center gap-2 text-xs font-mono text-zinc-500 hover:text-white transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to DevGraveyard Sanctuary</span>
+          <span>Back to DevGraveyard Cemetery</span>
         </Link>
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-[#c53030]/10 border border-[#c53030]/30 text-[#c53030]">
@@ -73,7 +73,7 @@ export const PrivacyPolicy: React.FC = () => {
           4. Anonymous Confessions
         </h2>
         <p className="font-sans text-sm text-zinc-400 leading-relaxed">
-          Confessions posted to the Wall of Developer Regret are stored without user identification. We do not store your user ID or email alongside public confession slips.
+          Confessions posted to the Wall of Confessions require an authenticated account to prevent spam, but your username, email, and avatar are never displayed publicly on confession slips.
         </p>
       </section>
 
@@ -91,7 +91,7 @@ export const PrivacyPolicy: React.FC = () => {
           6. Contact & Inquiries
         </h2>
         <p className="font-sans text-sm text-zinc-400 leading-relaxed">
-          If you have questions about your data or wish to request complete deletion of your account and memorials, open an issue on our GitHub repository or contact the sanctuary maintainers.
+          If you have questions about your data or wish to request complete deletion of your account and memorials, open an issue on our GitHub repository or contact the cemetery maintainers.
         </p>
       </section>
     </article>

@@ -9,6 +9,7 @@ import {
   Loader2,
   LogIn,
   CornerDownRight,
+  Shield,
 } from 'lucide-react';
 import { DiscussionComment } from '../types';
 import { useAuth } from '../contexts/AuthContext';
@@ -22,6 +23,10 @@ import {
 interface CommunityDiscussionsProps {
   graveId: string;
   onNavigateAway?: () => void;
+  isAnonymous?: boolean;
+  graveAuthorId?: string;
+  sortBy?: 'newest' | 'helpful';
+  hideHeader?: boolean;
 }
 
 const MAX_COMMENT_LENGTH = 1000;
@@ -46,6 +51,10 @@ function formatRelativeTime(isoDate: string): string {
 export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
   graveId,
   onNavigateAway,
+  isAnonymous = false,
+  graveAuthorId,
+  sortBy = 'newest',
+  hideHeader = false,
 }) => {
   const { user, userProfile } = useAuth();
   const navigate = useNavigate();
@@ -77,7 +86,7 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
         setLoading(false);
       },
       () => {
-        setError('Unable to load discussions right now.');
+        setError('Unable to load discussions right now. Please try again shortly.');
         setLoading(false);
       }
     );
@@ -92,15 +101,26 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
     'Developer';
 
   const currentAvatar = userProfile?.photoURL || user?.photoURL || '';
+  const isCurrentUserAnonymousAuthor = Boolean(
+    isAnonymous && user && graveAuthorId && user.uid === graveAuthorId
+  );
 
-  // Organize into top-level comments (newest first) and 1-level replies (oldest first)
-  const { topLevelComments, repliesByParent } = useMemo(() => {
+  const isCommentFromAnonymousGraveAuthor = (comment: DiscussionComment): boolean =>
+    Boolean(
+      (isAnonymous && graveAuthorId && comment.authorId === graveAuthorId) ||
+        (isAnonymous && comment.authorUsername === 'Anonymous Author')
+    );
+
+  // Organize into top-level comments, 1-level replies, and any orphaned replies
+  const { topLevelComments, repliesByParent, orphanedParentIds } = useMemo(() => {
     const top: DiscussionComment[] = [];
     const repliesMap = new Map<string, DiscussionComment[]>();
+    const topIds = new Set<string>();
 
     for (const item of comments) {
       if (!item.parentId) {
         top.push(item);
+        topIds.add(item.id);
       } else {
         const list = repliesMap.get(item.parentId) || [];
         list.push(item);
@@ -108,9 +128,13 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
       }
     }
 
-    top.sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+    top.sort((a, b) => {
+      if (sortBy === 'helpful') {
+        const diff = (b.helpfulBy?.length || 0) - (a.helpfulBy?.length || 0);
+        if (diff !== 0) return diff;
+      }
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
 
     repliesMap.forEach((list, parentId) => {
       list.sort(
@@ -119,8 +143,19 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
       repliesMap.set(parentId, list);
     });
 
-    return { topLevelComments: top, repliesByParent: repliesMap };
-  }, [comments]);
+    const orphans: string[] = [];
+    repliesMap.forEach((_list, parentId) => {
+      if (!topIds.has(parentId)) {
+        orphans.push(parentId);
+      }
+    });
+
+    return {
+      topLevelComments: top,
+      repliesByParent: repliesMap,
+      orphanedParentIds: orphans,
+    };
+  }, [comments, sortBy]);
 
   const handlePostComment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,6 +173,8 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
         authorAvatar: currentAvatar,
         text: textToSubmit,
         parentId: null,
+        isGraveAnonymous: isAnonymous,
+        graveAuthorId,
       });
       setNewCommentText('');
     } catch (err) {
@@ -163,6 +200,8 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
         authorAvatar: currentAvatar,
         text: textToSubmit,
         parentId,
+        isGraveAnonymous: isAnonymous,
+        graveAuthorId,
       });
       setReplyText('');
       setReplyingToId(null);
@@ -197,11 +236,16 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
       await toggleHelpfulComment(graveId, comment.id, user.uid, alreadyHelpful);
     } catch (err) {
       console.error('Failed to toggle helpful:', err);
+      setError('Could not update reaction. Please try again.');
     }
   };
 
   const renderCommentCard = (comment: DiscussionComment, isReply = false) => {
     const isAuthor = Boolean(user && user.uid === comment.authorId);
+    const isMaskedAnonymousAuthor = isCommentFromAnonymousGraveAuthor(comment);
+    const displayAuthorName = isMaskedAnonymousAuthor
+      ? 'Anonymous Author'
+      : comment.authorUsername || 'Anonymous';
     const helpfulCount = comment.helpfulBy?.length || 0;
     const isHelpful = Boolean(user && comment.helpfulBy?.includes(user.uid));
     const replies = !isReply ? repliesByParent.get(comment.id) || [] : [];
@@ -209,34 +253,50 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
     return (
       <div
         key={comment.id}
-        className={`rounded-xl border transition-colors ${
+        className={`rounded-xl border transition-colors min-w-0 ${
           isReply
             ? 'bg-zinc-900/40 border-zinc-800/70 p-3'
             : 'bg-zinc-900/70 border-zinc-800 p-3.5 sm:p-4'
         }`}
       >
-        {/* Header: Avatar + Username + Timestamp + Delete */}
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <div className="flex items-center gap-2 min-w-0">
-            {comment.authorAvatar ? (
+        {/* Header: Avatar + Author + Timestamp + Delete */}
+        <div className="flex items-start justify-between gap-2 mb-2">
+          <div className="flex items-center flex-wrap gap-x-2 gap-y-1 min-w-0">
+            {isMaskedAnonymousAuthor ? (
+              <div
+                className="w-6 h-6 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-zinc-400 shrink-0"
+                title="Anonymous Author"
+              >
+                <Shield className="w-3 h-3" />
+              </div>
+            ) : comment.authorAvatar ? (
               <img
                 src={comment.authorAvatar}
-                alt={comment.authorUsername}
+                alt={displayAuthorName}
                 className="w-6 h-6 rounded-full object-cover border border-zinc-700 shrink-0"
               />
             ) : (
               <div className="w-6 h-6 rounded-full bg-[#c53030]/20 border border-[#c53030]/40 flex items-center justify-center text-[11px] font-mono font-bold text-red-300 shrink-0 uppercase">
-                {(comment.authorUsername || '?').charAt(0)}
+                {displayAuthorName.charAt(0)}
               </div>
             )}
 
-            <Link
-              to={`/user/${comment.authorUsername}`}
-              onClick={() => onNavigateAway?.()}
-              className="text-xs font-mono font-semibold text-zinc-200 hover:text-white hover:underline truncate"
-            >
-              @{comment.authorUsername}
-            </Link>
+            {isMaskedAnonymousAuthor ? (
+              <span className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-zinc-300 truncate">
+                <span>{displayAuthorName}</span>
+                <span className="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-[10px] font-mono uppercase tracking-wider text-zinc-400">
+                  Creator
+                </span>
+              </span>
+            ) : (
+              <Link
+                to={`/user/${displayAuthorName}`}
+                onClick={() => onNavigateAway?.()}
+                className="text-xs font-mono font-semibold text-zinc-200 hover:text-white hover:underline truncate max-w-[180px] sm:max-w-xs"
+              >
+                @{displayAuthorName}
+              </Link>
+            )}
 
             <span className="text-[11px] font-mono text-zinc-500 shrink-0">
               • {formatRelativeTime(comment.createdAt)}
@@ -283,7 +343,7 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
         </p>
 
         {/* Actions: Helpful + Reply */}
-        <div className="flex items-center gap-3 mt-2.5 pt-2 border-t border-zinc-800/60">
+        <div className="flex items-center flex-wrap gap-2.5 mt-2.5 pt-2 border-t border-zinc-800/60">
           <button
             type="button"
             onClick={() => handleToggleHelpful(comment)}
@@ -296,7 +356,7 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
             <ThumbsUp className="w-3 h-3" />
             <span>Helpful</span>
             {helpfulCount > 0 && (
-              <span className="px-1 py-0.2 bg-black/40 rounded text-[10px] text-zinc-300">
+              <span className="px-1 bg-black/40 rounded text-[10px] text-zinc-300">
                 {helpfulCount}
               </span>
             )}
@@ -323,6 +383,9 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
             >
               <Reply className="w-3 h-3" />
               <span>Reply</span>
+              {replies.length > 0 && (
+                <span className="text-[10px] text-zinc-500">({replies.length})</span>
+              )}
             </button>
           )}
         </div>
@@ -334,15 +397,22 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
             className="mt-3 pl-3 border-l-2 border-[#c53030]/40 space-y-2"
           >
             <div className="flex items-center gap-1.5 text-[11px] font-mono text-zinc-400">
-              <CornerDownRight className="w-3 h-3 text-[#c53030]" />
-              <span>Replying to @{comment.authorUsername}</span>
+              <CornerDownRight className="w-3 h-3 text-[#c53030] shrink-0" />
+              <span className="truncate">
+                Replying to{' '}
+                {isMaskedAnonymousAuthor ? 'Anonymous Author' : `@${displayAuthorName}`}
+              </span>
             </div>
             <textarea
               rows={2}
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
               maxLength={MAX_COMMENT_LENGTH}
-              placeholder={`Write a reply to @${comment.authorUsername}...`}
+              placeholder={
+                isMaskedAnonymousAuthor
+                  ? 'Write a reply to Anonymous Author...'
+                  : `Write a reply to @${displayAuthorName}...`
+              }
               className="w-full bg-black/70 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-[#c53030]/60 transition-colors resize-none font-sans"
               autoFocus
             />
@@ -394,28 +464,39 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
       className="w-full text-left bg-zinc-950/80 border border-zinc-800/90 rounded-2xl p-4 sm:p-5 space-y-4"
     >
       {/* Section Header */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-[#c53030]/15 border border-[#c53030]/30 text-[#c53030]">
-            <MessageSquare className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="text-sm sm:text-base font-bold text-zinc-100 flex items-center gap-2">
-              <span>Community Discussions</span>
-              <span className="px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-300">
-                {comments.length}
-              </span>
-            </h3>
-            <p className="text-[11px] text-zinc-400">
-              Share war stories, postmortems, or advice with fellow builders
-            </p>
+      {!hideHeader && (
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 rounded-xl bg-[#c53030]/15 border border-[#c53030]/30 text-[#c53030] shrink-0">
+              <MessageSquare className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-bold text-zinc-100 flex items-center gap-2 flex-wrap">
+                <span>Community Discussions</span>
+                <span className="px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-300">
+                  {comments.length}
+                </span>
+              </h3>
+              <p className="text-[11px] text-zinc-400">
+                Share war stories, postmortems, or practical advice with fellow builders
+              </p>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Composer */}
       {user ? (
         <form onSubmit={handlePostComment} className="space-y-2.5">
+          {isCurrentUserAnonymousAuthor && (
+            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-zinc-900/80 border border-zinc-800 text-[11px] font-mono text-zinc-300">
+              <Shield className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+              <span>
+                This grave is anonymous. Your comments here will appear as{' '}
+                <strong className="text-zinc-100">Anonymous Author</strong>.
+              </span>
+            </div>
+          )}
           <textarea
             rows={3}
             value={newCommentText}
@@ -424,7 +505,7 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
             placeholder="Share your thoughts, debugging war stories, or advice for this project..."
             className="w-full bg-black/70 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-[#c53030]/70 transition-colors resize-y min-h-[84px] font-sans"
           />
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <span
               className={`text-[11px] font-mono ${
                 newCommentText.length > MAX_COMMENT_LENGTH * 0.9
@@ -466,8 +547,15 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
 
       {/* Error message */}
       {error && (
-        <div className="p-2.5 rounded-xl bg-red-950/40 border border-red-800/50 text-xs text-red-300 font-mono">
-          {error}
+        <div className="p-2.5 rounded-xl bg-red-950/40 border border-red-800/50 text-xs text-red-300 font-mono flex items-center justify-between gap-2">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            className="text-red-400 hover:text-red-200 text-[10px] uppercase cursor-pointer shrink-0"
+          >
+            Dismiss
+          </button>
         </div>
       )}
 
@@ -477,15 +565,32 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
           <Loader2 className="w-4 h-4 animate-spin text-[#c53030]" />
           <span>Loading community discussions...</span>
         </div>
-      ) : topLevelComments.length === 0 ? (
+      ) : topLevelComments.length === 0 && orphanedParentIds.length === 0 ? (
         <div className="py-6 px-4 text-center rounded-xl bg-zinc-900/30 border border-zinc-800/60">
           <p className="text-xs sm:text-sm text-zinc-400 font-sans">
-            No discussions yet. Start the conversation about this project!
+            No discussions yet. Start the conversation about this project.
           </p>
         </div>
       ) : (
         <div className="space-y-3">
           {topLevelComments.map((comment) => renderCommentCard(comment, false))}
+          {orphanedParentIds.map((parentId) => {
+            const orphanReplies = repliesByParent.get(parentId) || [];
+            if (orphanReplies.length === 0) return null;
+            return (
+              <div
+                key={`orphan-${parentId}`}
+                className="rounded-xl border border-zinc-800/60 bg-zinc-900/30 p-3.5 space-y-2"
+              >
+                <p className="text-xs font-mono text-zinc-500 italic">
+                  [Original comment was removed]
+                </p>
+                <div className="pl-3 sm:pl-4 border-l-2 border-zinc-800 space-y-2">
+                  {orphanReplies.map((reply) => renderCommentCard(reply, true))}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </section>

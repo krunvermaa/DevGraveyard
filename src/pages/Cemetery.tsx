@@ -1,15 +1,13 @@
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CauseOfDeath, Grave } from '../types';
 import { getGraves } from '../services/graveService';
 import { GraveCard } from '../components/GraveCard';
 import { GraveModal } from '../components/GraveModal';
-import { CemeteryReels } from '../components/CemeteryReels';
 import { Button } from '../components/ui/Button';
 import { motion, AnimatePresence } from 'motion/react';
-import { Film, LayoutGrid, Loader2, Search } from 'lucide-react';
+import { LayoutGrid, Loader2, ScrollText, Search } from 'lucide-react';
 
-type ViewMode = 'reels' | 'grid';
 type SortMode = 'latest' | 'respects';
 
 export const Cemetery: React.FC = () => {
@@ -19,7 +17,6 @@ export const Cemetery: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCause, setSelectedCause] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<SortMode>('latest');
-  const [viewMode, setViewMode] = useState<ViewMode>('reels');
 
   const navigate = useNavigate();
   const [developerSearch, setDeveloperSearch] = useState('');
@@ -43,10 +40,6 @@ export const Cemetery: React.FC = () => {
       }
     };
     fetchData();
-  }, []);
-
-  const handleGraveUpdate = useCallback((updatedGrave: Grave) => {
-    setGraves(prev => prev.map(g => (g.id === updatedGrave.id ? updatedGrave : g)));
   }, []);
 
   const filteredGraves = useMemo(() => {
@@ -77,7 +70,7 @@ export const Cemetery: React.FC = () => {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.6 }}
-      className={`${viewMode === 'reels' ? 'space-y-4 mb-6' : 'space-y-10 md:space-y-12 mb-24'} max-w-6xl mx-auto px-4 sm:px-6 lg:px-8`}
+      className="space-y-10 md:space-y-12 mb-24 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8"
     >
       {/* Detail Modal */}
       <AnimatePresence>
@@ -90,35 +83,26 @@ export const Cemetery: React.FC = () => {
       </AnimatePresence>
 
       {/* Heading & View Switcher */}
-      <div className={`flex flex-col sm:flex-row items-center justify-between gap-4 ${viewMode === 'reels' ? 'pt-1' : 'pt-4'}`}>
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4">
         <div className="text-center sm:text-left">
-          <h1 className={`${viewMode === 'reels' ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl md:text-5xl'} font-bold font-serif text-white tracking-widest uppercase drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]`}>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold font-serif text-white tracking-widest uppercase drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]">
             The Cemetery
           </h1>
         </div>
 
-        {/* Prominent Reels / Grid View Switcher */}
+        {/* SCROLL / Grid View Switcher */}
         <div className="inline-flex items-center p-1 rounded-xl bg-zinc-950/90 border border-zinc-800 shadow-lg">
           <button
             type="button"
-            onClick={() => setViewMode('reels')}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider transition-all cursor-pointer ${
-              viewMode === 'reels'
-                ? 'bg-[#c53030] text-white shadow-[0_0_15px_rgba(197,48,48,0.4)]'
-                : 'text-zinc-400 hover:text-white'
-            }`}
+            onClick={() => navigate('/scroll')}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider transition-all cursor-pointer text-zinc-400 hover:text-white"
           >
-            <Film className="w-3.5 h-3.5" />
-            <span>Reels</span>
+            <ScrollText className="w-3.5 h-3.5" />
+            <span>SCROLL</span>
           </button>
           <button
             type="button"
-            onClick={() => setViewMode('grid')}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider transition-all cursor-pointer ${
-              viewMode === 'grid'
-                ? 'bg-[#c53030] text-white shadow-[0_0_15px_rgba(197,48,48,0.4)]'
-                : 'text-zinc-400 hover:text-white'
-            }`}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider transition-all cursor-pointer bg-[#c53030] text-white shadow-[0_0_15px_rgba(197,48,48,0.4)]"
           >
             <LayoutGrid className="w-3.5 h-3.5" />
             <span>Grid</span>
@@ -128,7 +112,7 @@ export const Cemetery: React.FC = () => {
 
       {/* Search, Filter & Controls */}
       <section>
-        <div className={`flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 ${viewMode === 'reels' ? 'mb-4' : 'mb-10 pb-2'}`}>
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 mb-10 pb-2">
           <div className="flex-1 w-full lg:max-w-md relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <Search className="h-4 w-4 text-[#c53030]/60" />
@@ -209,12 +193,6 @@ export const Cemetery: React.FC = () => {
               </Link>
             )}
           </motion.div>
-        ) : viewMode === 'reels' ? (
-          <CemeteryReels
-            graves={filteredGraves}
-            onOpenGrave={(grave) => setSelectedGrave(grave)}
-            onGraveUpdate={handleGraveUpdate}
-          />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-28 md:gap-y-36 mt-8">
             {filteredGraves.map((grave, index) => (

@@ -1,10 +1,10 @@
-import { AVATARS } from "../pixelAvatars";
 import { db } from '../firebase';
 import { 
   collection, doc, getDoc, getDocs, setDoc, query, where, 
-  writeBatch, updateDoc, onSnapshot, arrayUnion, deleteDoc 
+  writeBatch, deleteDoc 
 } from 'firebase/firestore';
-import { User, FriendRequest, Friend, SharedGrave } from '../types';
+import { User } from '../types';
+import { sanitizeText } from '../utils/security';
 
 export const checkUsernameAvailability = async (username: string): Promise<boolean> => {
   if (!username) return false;
@@ -127,9 +127,9 @@ export const shareGraveWithFriend = async (
 ): Promise<void> => {
   const batch = writeBatch(db);
   const createdAt = new Date().toISOString();
-  const safeFromUsername = fromUsername?.trim() || 'Cryptkeeper';
-  const safeToUsername = toUsername?.trim() || 'Friend';
-  const safeGraveName = graveName?.trim() || 'Tombstone';
+  const safeFromUsername = sanitizeText(fromUsername || '', 50) || 'Cryptkeeper';
+  const safeToUsername = sanitizeText(toUsername || '', 50) || 'Friend';
+  const safeGraveName = sanitizeText(graveName || '', 100) || 'Tombstone';
 
   // Recipient copy (received)
   const recipientShareRef = doc(collection(db, 'users', toUserId, 'shared_graves'));

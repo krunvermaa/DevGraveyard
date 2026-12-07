@@ -83,7 +83,7 @@ export const Upcoming: React.FC = () => {
             <ul className="text-[11px] font-mono text-zinc-400 space-y-1">
               <li className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#c53030]" />
-                <span>IG-Style Cemetery Reels</span>
+                <span>Full-Screen Cemetery SCROLL</span>
               </li>
               <li className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#c53030]" />

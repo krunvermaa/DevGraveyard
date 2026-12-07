@@ -13,9 +13,18 @@ dist-ssr
 
 # Environment files
 .env
+.env.*
+!.env.example
 .env.local
 .env.*.local
 *.local
+
+# Keys, certificates, and Firebase service accounts
+*.pem
+*.key
+*serviceAccount*.json
+*service-account*.json
+*firebase-adminsdk*.json
 
 # Vercel & Firebase CLI cache
 .vercel

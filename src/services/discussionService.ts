@@ -4,16 +4,16 @@ import {
   deleteDoc,
   updateDoc,
   doc,
-  query,
-  orderBy,
   onSnapshot,
   arrayUnion,
   arrayRemove,
 } from 'firebase/firestore';
-import { db, isFirebaseConfigured } from '../firebase';
+import { auth, db, isFirebaseConfigured } from '../firebase';
 import { DiscussionComment } from '../types';
 
 const MAX_COMMENT_LENGTH = 1000;
+const MAX_USERNAME_LENGTH = 50;
+const MAX_PARENT_ID_LENGTH = 128;
 const LOCAL_STORAGE_PREFIX = 'devgraveyard_discussions_';
 
 type DiscussionListener = (comments: DiscussionComment[]) => void;
@@ -23,31 +23,80 @@ function getLocalStorageKey(graveId: string): string {
   return `${LOCAL_STORAGE_PREFIX}${graveId}`;
 }
 
+function normalizeTimestamp(value: unknown): string {
+  if (typeof value === 'string' && value.trim()) {
+    return value;
+  }
+  if (typeof value === 'number' && !Number.isNaN(value)) {
+    return new Date(value).toISOString();
+  }
+  if (
+    value &&
+    typeof value === 'object' &&
+    'toDate' in value &&
+    typeof (value as { toDate: () => Date }).toDate === 'function'
+  ) {
+    try {
+      return (value as { toDate: () => Date }).toDate().toISOString();
+    } catch {
+      return new Date().toISOString();
+    }
+  }
+  return new Date().toISOString();
+}
+
+function sortCommentsNewestFirst(items: DiscussionComment[]): DiscussionComment[] {
+  return [...items].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+}
+
 function readLocalComments(graveId: string): DiscussionComment[] {
   try {
     const raw = localStorage.getItem(getLocalStorageKey(graveId));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return sortCommentsNewestFirst(parsed);
   } catch {
     return [];
   }
 }
 
 function writeLocalComments(graveId: string, comments: DiscussionComment[]): void {
+  const sorted = sortCommentsNewestFirst(comments);
   try {
-    localStorage.setItem(getLocalStorageKey(graveId), JSON.stringify(comments));
+    localStorage.setItem(getLocalStorageKey(graveId), JSON.stringify(sorted));
   } catch (err) {
     console.error('Failed to persist discussions to localStorage:', err);
   }
   const listeners = localListeners.get(graveId);
   if (listeners) {
-    listeners.forEach((cb) => cb(comments));
+    listeners.forEach((cb) => cb(sorted));
   }
+}
+
+function requireAuthenticatedUid(expectedUid?: string): string {
+  if (!isFirebaseConfigured) {
+    if (!expectedUid) {
+      throw new Error('You must be signed in to perform this action.');
+    }
+    return expectedUid;
+  }
+
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('You must be signed in to perform this action.');
+  }
+  if (expectedUid && currentUser.uid !== expectedUid) {
+    throw new Error('Authentication mismatch. Please sign in again.');
+  }
+  return currentUser.uid;
 }
 
 /**
  * Subscribe to real-time community discussions for a specific grave.
+ * Sorts client-side to avoid composite index dependencies or missing-field exclusions.
  * Falls back to localStorage when Firebase is not configured.
  */
 export function subscribeToDiscussions(
@@ -86,26 +135,28 @@ export function subscribeToDiscussions(
   }
 
   const discussionsRef = collection(db, 'graves', graveId, 'discussions');
-  const q = query(discussionsRef, orderBy('createdAt', 'desc'));
 
   const unsubscribe = onSnapshot(
-    q,
+    discussionsRef,
     (snapshot) => {
       const items: DiscussionComment[] = snapshot.docs.map((docSnap) => {
         const data = docSnap.data();
         return {
           id: docSnap.id,
           graveId,
-          parentId: data.parentId ?? null,
-          authorId: data.authorId || '',
-          authorUsername: data.authorUsername || 'Anonymous',
-          authorAvatar: data.authorAvatar || '',
-          text: data.text || '',
-          createdAt: data.createdAt || new Date().toISOString(),
+          parentId: typeof data.parentId === 'string' && data.parentId ? data.parentId : null,
+          authorId: typeof data.authorId === 'string' ? data.authorId : '',
+          authorUsername:
+            typeof data.authorUsername === 'string' && data.authorUsername.trim()
+              ? data.authorUsername
+              : 'Anonymous',
+          authorAvatar: typeof data.authorAvatar === 'string' ? data.authorAvatar : '',
+          text: typeof data.text === 'string' ? data.text : '',
+          createdAt: normalizeTimestamp(data.createdAt),
           helpfulBy: Array.isArray(data.helpfulBy) ? data.helpfulBy : [],
         };
       });
-      onUpdate(items);
+      onUpdate(sortCommentsNewestFirst(items));
     },
     (err) => {
       console.error('Error subscribing to discussions:', err);
@@ -118,6 +169,7 @@ export function subscribeToDiscussions(
 
 /**
  * Post a new comment or 1-level reply to a grave's community discussions.
+ * Masks identity when the grave is marked anonymous and the grave author participates.
  */
 export async function addDiscussionComment(params: {
   graveId: string;
@@ -126,7 +178,15 @@ export async function addDiscussionComment(params: {
   authorAvatar?: string;
   text: string;
   parentId?: string | null;
+  isGraveAnonymous?: boolean;
+  graveAuthorId?: string;
 }): Promise<DiscussionComment> {
+  if (!params.graveId) {
+    throw new Error('Grave ID is required.');
+  }
+
+  const verifiedUid = requireAuthenticatedUid(params.authorId);
+
   const trimmedText = params.text.trim();
   if (!trimmedText) {
     throw new Error('Comment cannot be empty.');
@@ -135,13 +195,33 @@ export async function addDiscussionComment(params: {
     throw new Error(`Comment cannot exceed ${MAX_COMMENT_LENGTH} characters.`);
   }
 
+  const cleanParentId =
+    typeof params.parentId === 'string' && params.parentId.trim()
+      ? params.parentId.trim()
+      : null;
+
+  if (cleanParentId && cleanParentId.length > MAX_PARENT_ID_LENGTH) {
+    throw new Error('Invalid parent comment reference.');
+  }
+
+  const isAnonymousGraveAuthor = Boolean(
+    params.isGraveAnonymous && params.graveAuthorId && params.graveAuthorId === verifiedUid
+  );
+
+  const rawUsername = isAnonymousGraveAuthor
+    ? 'Anonymous Author'
+    : (params.authorUsername || 'Anonymous').trim() || 'Anonymous';
+
+  const safeUsername = rawUsername.slice(0, MAX_USERNAME_LENGTH);
+  const safeAvatar = isAnonymousGraveAuthor ? '' : params.authorAvatar || '';
+
   const now = new Date().toISOString();
   const payload = {
     graveId: params.graveId,
-    parentId: params.parentId || null,
-    authorId: params.authorId,
-    authorUsername: params.authorUsername || 'Anonymous',
-    authorAvatar: params.authorAvatar || '',
+    parentId: cleanParentId,
+    authorId: verifiedUid,
+    authorUsername: safeUsername,
+    authorAvatar: safeAvatar,
     text: trimmedText,
     createdAt: now,
     helpfulBy: [] as string[],
@@ -149,7 +229,10 @@ export async function addDiscussionComment(params: {
 
   if (!isFirebaseConfigured) {
     const newComment: DiscussionComment = {
-      id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
+      id:
+        typeof crypto !== 'undefined' && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random()}`,
       ...payload,
     };
     const existing = readLocalComments(params.graveId);
@@ -172,9 +255,14 @@ export async function deleteDiscussionComment(
   graveId: string,
   commentId: string
 ): Promise<void> {
+  if (!graveId || !commentId) {
+    throw new Error('Missing grave or comment identifier.');
+  }
+
+  requireAuthenticatedUid();
+
   if (!isFirebaseConfigured) {
     const existing = readLocalComments(graveId);
-    // Remove the comment and any direct replies to it
     const updated = existing.filter(
       (c) => c.id !== commentId && c.parentId !== commentId
     );
@@ -195,14 +283,20 @@ export async function toggleHelpfulComment(
   userId: string,
   currentlyHelpful: boolean
 ): Promise<void> {
+  if (!graveId || !commentId) {
+    throw new Error('Missing grave or comment identifier.');
+  }
+
+  const verifiedUid = requireAuthenticatedUid(userId);
+
   if (!isFirebaseConfigured) {
     const existing = readLocalComments(graveId);
     const updated = existing.map((c) => {
       if (c.id !== commentId) return c;
       const currentList = c.helpfulBy || [];
       const nextList = currentlyHelpful
-        ? currentList.filter((uid) => uid !== userId)
-        : Array.from(new Set([...currentList, userId]));
+        ? currentList.filter((uid) => uid !== verifiedUid)
+        : Array.from(new Set([...currentList, verifiedUid]));
       return { ...c, helpfulBy: nextList };
     });
     writeLocalComments(graveId, updated);
@@ -211,6 +305,6 @@ export async function toggleHelpfulComment(
 
   const commentRef = doc(db, 'graves', graveId, 'discussions', commentId);
   await updateDoc(commentRef, {
-    helpfulBy: currentlyHelpful ? arrayRemove(userId) : arrayUnion(userId),
+    helpfulBy: currentlyHelpful ? arrayRemove(verifiedUid) : arrayUnion(verifiedUid),
   });
 }

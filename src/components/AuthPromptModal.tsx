@@ -69,16 +69,16 @@ export const AuthPromptModal: React.FC<AuthPromptModalProps> = ({
 
         {/* Icon */}
         <div className="w-14 h-14 rounded-2xl bg-[#c53030]/10 border border-[#c53030]/30 flex items-center justify-center text-[#c53030] shadow-[0_0_20px_rgba(197,48,48,0.2)]">
-          <KeyRound className="w-6 h-6 animate-pulse" />
+          <KeyRound className="w-6 h-6" />
         </div>
 
         {/* Headings */}
         <div className="space-y-1.5">
           <span className="font-mono text-[10px] uppercase tracking-widest text-[#c53030] block">
-            Sanctuary Gateway
+            Cemetery Gateway
           </span>
           <h2 className="text-xl sm:text-2xl font-bold font-mono text-zinc-100 tracking-tight">
-            Enter the Sanctuary
+            Enter the Cemetery
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 font-sans leading-relaxed pt-1">
             To <span className="text-white font-medium">{actionText}</span> and inscribe your mark in stone, you must identify yourself at the gates.

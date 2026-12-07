@@ -70,13 +70,13 @@ DevGraveyard transforms developer guilt into collective knowledge:
 - A somber community chamber where engineers whisper anonymous confessions:
   - *"I deleted the production database and blamed an AWS outage."*
   - *"We raised $2M on a pitch deck for an app that was just 10,000 lines of hardcoded `if` statements."*
-- Filter by upvotes, tags, and recency with zero tracking or identity leakage.
+- Posted by authenticated developers with zero public identity shown on the wall.
 
 ### 5. 🎴 Tombstone Share Cards
 - High-fidelity exportable digital gravestones generated on the fly using `html2canvas`.
 - Includes customized gothic typography, project cause-of-death ribbons, dynamic QR codes pointing directly to the grave URL, and one-click download for sharing on X (Twitter), LinkedIn, or Discord.
 
-### 6. 🎞️ Cemetery Reels
+### 6. 🎞️ Cemetery Scroll
 - IG-style vertical snap-scrolling feed for browsing buried projects one tombstone at a time, with a toggleable **Grid View** for traditional filtering and search.
 - Features a right-side quick-action rail to pay respects, jump into discussions, inspect GitHub links, or share memorial cards.
 
@@ -163,7 +163,7 @@ The optimized bundle will be compiled into `dist/`.
 ## 🔒 Security & Privacy
 
 - **Declarative Firestore Rules**: Access permissions are strictly managed in `firestore.rules`.
-- **Anonymous Graves**: Unmarked graves scrub author IDs, preventing retrospective attribution.
+- **Anonymous Graves**: Unmarked graves hide author usernames and avatars from public view while preserving account ownership.
 - **Client Sanitization**: All tombstone inscriptions and confessions are validated before being committed to the database.
 - **No Unsafe Secrets**: API keys in `.env.local` are scoped to read/write rules gated by user authentication and Firestore security policies.
 

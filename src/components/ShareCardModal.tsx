@@ -16,7 +16,7 @@ interface ShareCardModalProps {
 }
 
 type ThemeKey = 'minimal-noir' | 'moonlit' | 'cyberpunk';
-type FormatKey = 'square' | 'landscape';
+type FormatKey = 'portrait' | 'landscape';
 
 interface ThemeConfig {
   name: string;
@@ -70,11 +70,12 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   onClose,
 }) => {
   const [theme, setTheme] = useState<ThemeKey>('minimal-noir');
-  const [format, setFormat] = useState<FormatKey>('square');
+  const [format, setFormat] = useState<FormatKey>('portrait');
   const [isExporting, setIsExporting] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedSnippet, setCopiedSnippet] = useState(false);
   const [copiedImage, setCopiedImage] = useState(false);
+  const [shareStatus, setShareStatus] = useState<string | null>(null);
   const [canNativeShare, setCanNativeShare] = useState(false);
 
   useEffect(() => {
@@ -91,7 +92,10 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
     ? `${window.location.origin}/#/grave/${grave.id}`
     : `https://dev-graveyard.vercel.app/#/grave/${grave.id}`;
 
-  const ownerName = graveOwnerUsername || grave.user_name || 'Unknown Developer';
+  const isAnonymous = Boolean(grave.is_anonymous);
+  const ownerDisplay = isAnonymous
+    ? 'Anonymous Builder'
+    : `@${graveOwnerUsername || grave.user_name || 'Unknown Developer'}`;
   const techStackList = grave.tech_stack 
     ? grave.tech_stack.split(',').map(s => s.trim()).filter(Boolean)
     : [];
@@ -183,33 +187,165 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
     }
   };
 
-  const handleShareTwitter = () => {
-    const text = `I laid my project "${grave.project_name}" to rest in the @DevGraveyard 🪦 Cause of death: ${grave.cause_of_death}. May its code rest in peace.`;
-    const shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(qrUrl)}`;
-    window.open(shareUrl, '_blank', 'noopener,noreferrer,width=600,height=500');
-    trackCardShared('x', { grave_id: grave.id, format, theme });
+  const showTemporaryStatus = (message: string) => {
+    setShareStatus(message);
+    setTimeout(() => setShareStatus(null), 5000);
   };
 
-  const handleShareLinkedIn = () => {
-    const shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(qrUrl)}`;
-    window.open(shareUrl, '_blank', 'noopener,noreferrer,width=600,height=600');
-    trackCardShared('linkedin', { grave_id: grave.id, format, theme });
+  const generateMemorialImageFile = async (): Promise<{ blob: Blob; file: File; filename: string } | null> => {
+    const blob = await generateBlob();
+    if (!blob) return null;
+    const safeProjectName = grave.project_name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'project';
+    const filename = `${safeProjectName}-memorial.png`;
+    const file = new File([blob], filename, { type: 'image/png' });
+    return { blob, file, filename };
+  };
+
+  const triggerDownloadAndClipboard = async (blob: Blob, filename: string): Promise<boolean> => {
+    let copiedToClipboard = false;
+    try {
+      if (navigator.clipboard && 'write' in navigator.clipboard && typeof ClipboardItem !== 'undefined') {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        copiedToClipboard = true;
+      }
+    } catch {
+      // Clipboard image write may be blocked if document loses focus; download still succeeds
+    }
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = url;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    return copiedToClipboard;
+  };
+
+  const handleShareTwitter = async () => {
+    const lessonExcerpt = grave.lesson_learned.length > 100
+      ? `${grave.lesson_learned.slice(0, 100)}...`
+      : grave.lesson_learned;
+    const xText = `I laid "${grave.project_name}" to rest in @devgraveyard_og 🪦\n\nCause of death: ${grave.cause_of_death}\n"${lessonExcerpt}"\n\nPay your respects:`;
+
+    setIsExporting(true);
+    try {
+      const imageAsset = await generateMemorialImageFile();
+      if (
+        imageAsset &&
+        typeof navigator !== 'undefined' &&
+        typeof navigator.share === 'function' &&
+        typeof navigator.canShare === 'function' &&
+        navigator.canShare({ files: [imageAsset.file] })
+      ) {
+        try {
+          await navigator.share({
+            files: [imageAsset.file],
+            title: `${grave.project_name} | DevGraveyard Memorial`,
+            text: xText,
+            url: qrUrl,
+          });
+          trackCardShared('x', { grave_id: grave.id, format, theme });
+          return;
+        } catch (err: any) {
+          if (err?.name === 'AbortError') return;
+        }
+      }
+
+      if (imageAsset) {
+        const copied = await triggerDownloadAndClipboard(imageAsset.blob, imageAsset.filename);
+        showTemporaryStatus(
+          copied
+            ? 'Memorial card PNG downloaded & copied — paste or attach it to your X post.'
+            : 'Memorial card PNG downloaded — attach it to your X post.'
+        );
+      }
+
+      const shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(qrUrl)}`;
+      window.open(shareUrl, '_blank', 'noopener,noreferrer,width=600,height=500');
+      trackCardShared('x', { grave_id: grave.id, format, theme });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleShareLinkedIn = async () => {
+    const linkedInText = `🪦 "${grave.project_name}" has been laid to rest in the DevGraveyard Cemetery.\n\nCause of Death: ${grave.cause_of_death}\nLesson Learned: "${grave.lesson_learned}"\n\nRead the full post-mortem & pay your respects: ${qrUrl}`;
+
+    setIsExporting(true);
+    try {
+      const imageAsset = await generateMemorialImageFile();
+      if (
+        imageAsset &&
+        typeof navigator !== 'undefined' &&
+        typeof navigator.share === 'function' &&
+        typeof navigator.canShare === 'function' &&
+        navigator.canShare({ files: [imageAsset.file] })
+      ) {
+        try {
+          await navigator.share({
+            files: [imageAsset.file],
+            title: `${grave.project_name} | DevGraveyard Memorial`,
+            text: linkedInText,
+            url: qrUrl,
+          });
+          trackCardShared('linkedin', { grave_id: grave.id, format, theme });
+          return;
+        } catch (err: any) {
+          if (err?.name === 'AbortError') return;
+        }
+      }
+
+      if (imageAsset) {
+        const copied = await triggerDownloadAndClipboard(imageAsset.blob, imageAsset.filename);
+        showTemporaryStatus(
+          copied
+            ? 'Memorial card PNG downloaded & copied — attach it to your LinkedIn post.'
+            : 'Memorial card PNG downloaded — attach it to your LinkedIn post.'
+        );
+      }
+
+      const shareUrl = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(linkedInText)}`;
+      window.open(shareUrl, '_blank', 'noopener,noreferrer,width=600,height=650');
+      trackCardShared('linkedin', { grave_id: grave.id, format, theme });
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const handleNativeShare = async () => {
+    const shareText = `I laid "${grave.project_name}" to rest in @devgraveyard_og 🪦 Cause of death: ${grave.cause_of_death}.`;
     if (typeof navigator !== 'undefined' && navigator.share) {
+      setIsExporting(true);
       try {
-        await navigator.share({
-          title: `${grave.project_name} | Dev Graveyard Memorial`,
-          text: `I laid my project "${grave.project_name}" to rest in the @DevGraveyard 🪦 Cause of death: ${grave.cause_of_death}. May its code rest in peace.`,
-          url: qrUrl,
-        });
+        const imageAsset = await generateMemorialImageFile();
+        if (
+          imageAsset &&
+          typeof navigator.canShare === 'function' &&
+          navigator.canShare({ files: [imageAsset.file] })
+        ) {
+          await navigator.share({
+            files: [imageAsset.file],
+            title: `${grave.project_name} | DevGraveyard Memorial`,
+            text: shareText,
+            url: qrUrl,
+          });
+        } else {
+          await navigator.share({
+            title: `${grave.project_name} | DevGraveyard Memorial`,
+            text: shareText,
+            url: qrUrl,
+          });
+        }
         trackCardShared('native', { grave_id: grave.id, format, theme });
       } catch (err: any) {
         if (err?.name !== 'AbortError') {
           console.error('Native share failed, falling back to copy link', err);
           handleCopyLink();
         }
+      } finally {
+        setIsExporting(false);
       }
     } else {
       handleCopyLink();
@@ -246,7 +382,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
       `⏳ Lived For: ${grave.lived_for || 'Unknown'}\n` +
       `🛠️ Tech Stack: ${grave.tech_stack || 'Code'}\n\n` +
       `"${grave.lesson_learned}"\n\n` +
-      `Laid to rest by @${ownerName}\n` +
+      `Laid to rest by ${ownerDisplay}\n` +
       `Pay your respects: ${qrUrl}`;
 
     try {
@@ -298,7 +434,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                 Memorial Share Card
               </h2>
               <p className="text-[11px] font-mono text-zinc-400">
-                Gothic high-resolution card & viral social dispatch
+                Export memorial card or share to social
               </p>
             </div>
           </div>
@@ -316,12 +452,12 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
           {/* Format selector */}
           <div className="flex items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
             <button
-              onClick={() => setFormat('square')}
+              onClick={() => setFormat('portrait')}
               className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                format === 'square' ? 'bg-[#c53030] text-white font-bold' : 'text-zinc-400 hover:text-white'
+                format === 'portrait' ? 'bg-[#c53030] text-white font-bold' : 'text-zinc-400 hover:text-white'
               }`}
             >
-              Square (1:1)
+              Memorial (4:5)
             </button>
             <button
               onClick={() => setFormat('landscape')}
@@ -357,10 +493,10 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
         </div>
 
         {/* Live Responsive Card Preview */}
-        <div className="w-full flex items-center justify-center p-2 sm:p-4 bg-black/60 rounded-xl border border-zinc-900 overflow-hidden">
+        <div className="w-full flex items-center justify-center p-2 sm:p-4 bg-black/60 rounded-xl border border-zinc-900">
           <div
             className={`w-full transition-all duration-300 rounded-2xl border p-4 sm:p-6 flex flex-col justify-between shadow-2xl relative ${
-              format === 'square' ? 'max-w-md aspect-square' : 'max-w-xl aspect-[1200/650]'
+              format === 'portrait' ? 'max-w-md min-h-[420px]' : 'max-w-xl min-h-[290px]'
             }`}
             style={{
               backgroundColor: currentTheme.cardBgHex,
@@ -396,7 +532,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
               <h3
                 className="font-bold font-sans tracking-tight leading-tight break-words"
                 style={{
-                  fontSize: format === 'square' ? 'clamp(1.4rem, 4.5vw, 2.2rem)' : 'clamp(1.2rem, 3.8vw, 1.8rem)',
+                  fontSize: format === 'portrait' ? 'clamp(1.4rem, 4.5vw, 2.2rem)' : 'clamp(1.2rem, 3.8vw, 1.8rem)',
                   color: currentTheme.textMainHex,
                 }}
               >
@@ -404,7 +540,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
               </h3>
 
               <p className="font-mono text-xs opacity-75" style={{ color: currentTheme.textSubHex }}>
-                Laid to rest by <span style={{ color: currentTheme.accentHex }}>@{ownerName}</span>
+                Laid to rest by <span style={{ color: currentTheme.accentHex }}>{ownerDisplay}</span>
                 {grave.lived_for && ` • Lived: ${grave.lived_for}`}
               </p>
 
@@ -477,9 +613,9 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
 
         {/* Social Share & Direct Dispatch Bar */}
         <div className="space-y-3 pt-1">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-mono uppercase tracking-widest text-zinc-400 flex items-center gap-1.5">
-              <span>📢</span> Broadcast Funeral
+              <span>📢</span> Share Memorial
             </span>
             {copiedLink && (
               <span className="text-[11px] font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-800/80 px-2 py-0.5 rounded-md animate-fade-in flex items-center gap-1">
@@ -487,6 +623,12 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
               </span>
             )}
           </div>
+
+          {shareStatus && (
+            <div className="text-[11px] font-mono text-emerald-300 bg-emerald-950/50 border border-emerald-800/70 px-3 py-2 rounded-xl">
+              {shareStatus}
+            </div>
+          )}
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {/* Share to X (Twitter) */}
@@ -586,13 +728,13 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
           pointerEvents: 'none',
         }}
       >
-        {format === 'square' ? (
-          // Square Export Node: 1080 x 1080 px
+        {format === 'portrait' ? (
+          // Portrait Memorial Export Node: 1080 x min 1350 px (4:5, no clipping)
           <div
             ref={exportCardRef}
             style={{
               width: '1080px',
-              height: '1080px',
+              minHeight: '1350px',
               backgroundColor: currentTheme.bgHex,
               padding: '64px',
               display: 'flex',
@@ -601,7 +743,6 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
               boxSizing: 'border-box',
               fontFamily: 'Inter, sans-serif',
               position: 'relative',
-              overflow: 'hidden',
             }}
           >
             {/* Card Shell */}
@@ -686,7 +827,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                     color: currentTheme.textSubHex,
                   }}
                 >
-                  Laid to rest by <span style={{ color: currentTheme.accentHex, fontWeight: 'bold' }}>@{ownerName}</span>
+                  Laid to rest by <span style={{ color: currentTheme.accentHex, fontWeight: 'bold' }}>{ownerDisplay}</span>
                   {grave.lived_for && ` • Lived for: ${grave.lived_for}`}
                 </div>
 
@@ -799,19 +940,18 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
             </div>
           </div>
         ) : (
-          // Landscape Banner Export Node: 1200 x 630 px
+          // Landscape Banner Export Node: 1200 x min 630 px (no clipping)
           <div
             ref={exportCardRef}
             style={{
               width: '1200px',
-              height: '630px',
+              minHeight: '630px',
               backgroundColor: currentTheme.bgHex,
               padding: '40px',
               display: 'flex',
               boxSizing: 'border-box',
               fontFamily: 'Inter, sans-serif',
               position: 'relative',
-              overflow: 'hidden',
             }}
           >
             {/* Card Shell */}
@@ -870,7 +1010,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                   </h1>
 
                   <div style={{ fontFamily: 'Space Mono, monospace', fontSize: '16px', color: currentTheme.textSubHex }}>
-                    Laid to rest by <span style={{ color: currentTheme.accentHex, fontWeight: 'bold' }}>@{ownerName}</span>
+                    Laid to rest by <span style={{ color: currentTheme.accentHex, fontWeight: 'bold' }}>{ownerDisplay}</span>
                     {grave.lived_for && ` • Lived: ${grave.lived_for}`}
                   </div>
 

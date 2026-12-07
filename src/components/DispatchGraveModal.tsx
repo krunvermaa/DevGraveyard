@@ -64,10 +64,18 @@ export const DispatchGraveModal: React.FC<DispatchGraveModalProps> = ({
           getGraves()
         ]);
         if (isMounted) {
-          setMyGraves(userG);
-          setAllGraves(publicG);
-          // If user has no buried graves, automatically select 'all' tab
-          if (userG.length === 0 && publicG.length > 0) {
+          const publicUserGraves = userG.filter(g => !g.is_anonymous);
+          const sanitizedPublicGraves = publicG.map(g => {
+            if (g.is_anonymous) {
+              const { user_id: _uid, user_name: _uname, user_avatar: _uavatar, ...rest } = g;
+              return rest as Grave;
+            }
+            return g;
+          });
+          setMyGraves(publicUserGraves);
+          setAllGraves(sanitizedPublicGraves);
+          // If user has no public buried graves, automatically select 'all' tab
+          if (publicUserGraves.length === 0 && sanitizedPublicGraves.length > 0) {
             setGraveSourceTab('all');
           }
         }

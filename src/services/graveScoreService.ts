@@ -17,11 +17,13 @@ export const isValidGithubRepoUrl = (url?: string | null): boolean => {
 };
 
 export interface GraveScoreBreakdown {
-  lessonsWisdom: number;       // 0 - 300 pts
-  mourningTributes: number;    // 15 pts per Respect, 35 pts per Eulogy
-  lifespanEndurance: number;   // 10 - 150 pts
-  openSourceSanctity: number;  // +75 pts for valid verified GitHub repo
-  techComplexity: number;      // +10 pts per unique technology, up to +50
+  baseInscription: number;    // Fixed 50 pts for documenting a project in the cemetery
+  completenessBonus: number;  // 0 - 100 pts for filling out autopsy & epitaph fields
+  openSourceArchive: number;  // +75 pts for valid verified GitHub repo
+  techComplexity: number;     // +10 pts per unique technology, up to +50
+  lifespanEndurance: number;  // 0 - 120 pts based on project lifespan
+  causeWeight: number;        // 0 - 30 pts based on cause of death category
+  mourningTributes: number;   // Capped community signals: RIPs (15 pts, max 300) + Eulogies (35 pts, max 350)
   totalScore: number;
 }
 
@@ -67,7 +69,7 @@ const TIER_DEFINITIONS: Record<GraveTierName, GraveTier> = {
     bgColor: 'bg-emerald-950/60',
     glowColor: 'rgba(16, 185, 129, 0.25)',
     icon: '🏛️',
-    description: 'An honorable resting sanctuary carrying genuine wisdom and community tributes.'
+    description: 'An honorable cemetery plot carrying genuine lessons and community tributes.'
   },
   'Monument of the Slain': {
     name: 'Monument of the Slain',
@@ -95,59 +97,88 @@ const TIER_DEFINITIONS: Record<GraveTierName, GraveTier> = {
   }
 };
 
-const WISDOM_KEYWORDS = [
-  'learn', 'learnt', 'lesson', 'mistake', 'pivot', 'market', 'user', 'customer',
-  'monetiz', 'burnout', 'test', 'mvp', 'overengineer', 'scope', 'tech debt',
-  'refactor', 'architect', 'focus', 'feedback', 'fail', 'failure', 'launch',
-  'simpl', 'regret', 'instead', 'future', 'hindsight', 'rethink', 'validate',
-  'assum', 'priorit', 'traction', 'pricing', 'scale', 'scaling'
-];
+/**
+ * GraveScore System (v2)
+ * ----------------------
+ * Scores are intentionally NOT based on the word count or character length of `lesson_learned`
+ * so concise, honest post-mortems are valued equally to long ones.
+ *
+ * Score composition:
+ * 1. Base Inscription (fixed 50 pts): awarded for laying a project to rest.
+ * 2. Completeness Bonus (0 - 100 pts): binary quality signals for filling out key autopsy fields:
+ *    - Epitaph / lesson_learned provided (>= 10 chars): +30 pts
+ *    - Lifespan duration specified: +25 pts
+ *    - Tech stack specified (at least 1 technology): +25 pts
+ *    - Cause of death specified: +20 pts
+ * 3. Open Source Archive (0 or 75 pts): +75 pts for a valid, verified GitHub repository link.
+ * 4. Tech Stack Breadth (0 - 50 pts): +10 pts per unique technology listed, capped at 50 pts.
+ * 5. Lifespan Endurance (0 - 120 pts): scaled by how long the project was actively worked on.
+ * 6. Cause of Death Weight (0 - 30 pts): reflects post-mortem diagnosis category.
+ * 7. Community Tributes (0 - 650 pts):
+ *    - Respects (RIPs): +15 pts each, capped at 300 pts (20 RIPs)
+ *    - Eulogies: +35 pts each, capped at 350 pts (10 Eulogies)
+ */
+
+const BASE_INSCRIPTION_POINTS = 50;
+const MAX_RESPECTS_POINTS = 300;
+const MAX_EULOGIES_POINTS = 350;
 
 /**
- * Calculates Lessons Wisdom score (0 - 300 pts)
- * Combines reflection length with wisdom keywords for depth analysis.
+ * Calculates Completeness Bonus (0 - 100 pts) from presence of core autopsy fields.
+ * Does NOT scale with word count or character length of `lesson_learned`.
  */
-export const calculateLessonsWisdom = (lesson?: string): number => {
-  if (!lesson || typeof lesson !== 'string') return 0;
-  const trimmed = lesson.trim();
-  const len = trimmed.length;
-  if (len === 0) return 0;
+export const calculateCompletenessBonus = (grave: Partial<Grave>): number => {
+  let bonus = 0;
 
-  // Base score from text length (0 to 260)
-  let baseScore = 0;
-  if (len < 20) {
-    baseScore = 15;
-  } else if (len <= 50) {
-    baseScore = 15 + Math.round(((len - 20) / 30) * 35); // 15 -> 50
-  } else if (len <= 120) {
-    baseScore = 50 + Math.round(((len - 50) / 70) * 60); // 50 -> 110
-  } else if (len <= 250) {
-    baseScore = 110 + Math.round(((len - 120) / 130) * 80); // 110 -> 190
-  } else if (len <= 500) {
-    baseScore = 190 + Math.round(((len - 250) / 250) * 60); // 190 -> 250
-  } else {
-    // 500+ characters
-    baseScore = 250 + Math.min(20, Math.floor((len - 500) / 100) * 5); // up to 270
+  if (typeof grave.lesson_learned === 'string' && grave.lesson_learned.trim().length >= 10) {
+    bonus += 30;
+  }
+  if (typeof grave.lived_for === 'string' && grave.lived_for.trim().length > 0) {
+    bonus += 25;
+  }
+  if (typeof grave.tech_stack === 'string' && grave.tech_stack.trim().length > 0) {
+    bonus += 25;
+  }
+  if (typeof grave.cause_of_death === 'string' && grave.cause_of_death.trim().length > 0) {
+    bonus += 20;
   }
 
-  // Bonus for reflective depth & wisdom vocabulary (up to +40 pts)
-  const lower = trimmed.toLowerCase();
-  let keywordMatches = 0;
-  for (const kw of WISDOM_KEYWORDS) {
-    if (lower.includes(kw)) {
-      keywordMatches++;
-    }
-  }
-  const wisdomBonus = Math.min(40, keywordMatches * 8);
-
-  const total = baseScore + wisdomBonus;
-  return Math.min(300, Math.max(0, total));
+  return bonus;
 };
 
 /**
- * Calculates Mourning Tributes:
- * 15 pts per Respect (F)
- * 35 pts per Eulogy
+ * Calculates Cause of Death Weight (0 - 30 pts).
+ * Structural/product causes carry 30 pts, execution/resource causes carry 20 pts,
+ * and other/custom causes carry 15 pts.
+ */
+export const calculateCauseWeight = (causeOfDeath?: string): number => {
+  if (!causeOfDeath || typeof causeOfDeath !== 'string') return 0;
+  const normalized = causeOfDeath.trim().toLowerCase();
+  if (!normalized) return 0;
+
+  if (
+    normalized === 'market fit missing' ||
+    normalized === 'technical roadblocks' ||
+    normalized === 'co-founder conflict'
+  ) {
+    return 30;
+  }
+
+  if (
+    normalized === 'scope creep' ||
+    normalized === 'lack of time' ||
+    normalized === 'burnout'
+  ) {
+    return 20;
+  }
+
+  return 15;
+};
+
+/**
+ * Calculates Mourning Tributes with balanced caps:
+ * - 15 pts per Respect (RIP), capped at 300 pts
+ * - 35 pts per Eulogy, capped at 350 pts
  */
 export const calculateMourningTributes = (grave: Partial<Grave>): { respectsScore: number; eulogiesScore: number; total: number } => {
   let respectsCount = 0;
@@ -164,21 +195,21 @@ export const calculateMourningTributes = (grave: Partial<Grave>): { respectsScor
     eulogiesCount = Object.keys(grave.eulogies).length;
   }
 
-  const respectsScore = respectsCount * 15;
-  const eulogiesScore = eulogiesCount * 35;
+  const respectsScore = Math.min(MAX_RESPECTS_POINTS, respectsCount * 15);
+  const eulogiesScore = Math.min(MAX_EULOGIES_POINTS, eulogiesCount * 35);
   const total = respectsScore + eulogiesScore;
 
   return { respectsScore, eulogiesScore, total };
 };
 
 /**
- * Calculates Lifespan Endurance (10 - 150 pts)
+ * Calculates Lifespan Endurance (0 - 120 pts)
  * Evaluates the duration the project was actively pursued.
  */
 export const calculateLifespanEndurance = (livedFor?: string): number => {
-  if (!livedFor || typeof livedFor !== 'string') return 10;
+  if (!livedFor || typeof livedFor !== 'string') return 0;
   const text = livedFor.trim().toLowerCase();
-  if (!text) return 10;
+  if (!text) return 0;
 
   // Check for common time units
   const yearMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:year|yr)s?/);
@@ -220,39 +251,38 @@ export const calculateLifespanEndurance = (livedFor?: string): number => {
 
   if (estimatedDays === null) {
     // Fallback if textual description cannot be numerically parsed
-    if (text.length > 2) return 25;
-    return 10;
+    return text.length > 2 ? 20 : 10;
   }
 
-  // Map estimated days to 10 - 150 points
+  // Map estimated days to 10 - 120 points
   if (estimatedDays <= 2) {
-    return 15;
+    return 10;
   } else if (estimatedDays <= 7) {
-    return 25;
+    return 20;
   } else if (estimatedDays <= 14) {
-    return 40;
+    return 35;
   } else if (estimatedDays <= 30) {
-    return 55;
+    return 50;
   } else if (estimatedDays <= 60) {
-    return 75;
+    return 65;
   } else if (estimatedDays <= 90) {
-    return 90;
+    return 75;
   } else if (estimatedDays <= 180) {
-    return 110;
+    return 90;
   } else if (estimatedDays <= 365) {
-    return 130;
+    return 105;
   } else if (estimatedDays <= 730) {
-    return 145;
+    return 115;
   } else {
-    return 150;
+    return 120;
   }
 };
 
 /**
- * Calculates Open Source Sanctity:
- * +75 pts for valid verified GitHub repo URL, 0 otherwise.
+ * Calculates Open Source Archive bonus:
+ * +75 pts for a valid verified GitHub repo URL, 0 otherwise.
  */
-export const calculateOpenSourceSanctity = (githubLink?: string): number => {
+export const calculateOpenSourceArchive = (githubLink?: string): number => {
   return isValidGithubRepoUrl(githubLink) ? 75 : 0;
 };
 
@@ -278,20 +308,31 @@ export const calculateTechComplexity = (techStack?: string): number => {
  * Returns a comprehensive, transparent breakdown of the GraveScore for any grave.
  */
 export const calculateGraveScoreBreakdown = (grave: Partial<Grave>): GraveScoreBreakdown => {
-  const lessonsWisdom = calculateLessonsWisdom(grave.lesson_learned);
-  const tributes = calculateMourningTributes(grave);
-  const lifespanEndurance = calculateLifespanEndurance(grave.lived_for);
-  const openSourceSanctity = calculateOpenSourceSanctity(grave.github_link);
+  const baseInscription = BASE_INSCRIPTION_POINTS;
+  const completenessBonus = calculateCompletenessBonus(grave);
+  const openSourceArchive = calculateOpenSourceArchive(grave.github_link);
   const techComplexity = calculateTechComplexity(grave.tech_stack);
+  const lifespanEndurance = calculateLifespanEndurance(grave.lived_for);
+  const causeWeight = calculateCauseWeight(grave.cause_of_death);
+  const tributes = calculateMourningTributes(grave);
 
-  const totalScore = lessonsWisdom + tributes.total + lifespanEndurance + openSourceSanctity + techComplexity;
+  const totalScore =
+    baseInscription +
+    completenessBonus +
+    openSourceArchive +
+    techComplexity +
+    lifespanEndurance +
+    causeWeight +
+    tributes.total;
 
   return {
-    lessonsWisdom,
-    mourningTributes: tributes.total,
-    lifespanEndurance,
-    openSourceSanctity,
+    baseInscription,
+    completenessBonus,
+    openSourceArchive,
     techComplexity,
+    lifespanEndurance,
+    causeWeight,
+    mourningTributes: tributes.total,
     totalScore
   };
 };

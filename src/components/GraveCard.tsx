@@ -52,7 +52,7 @@ export const GraveCard: React.FC<GraveCardProps> = ({ grave, index = 0, classNam
 
   return (
     <div 
-      className={`group relative flex flex-col items-center justify-end h-[300px] w-full cursor-pointer focus:outline-none select-none z-10 hover:z-50 focus:z-50 transition-transform duration-300 hover:-translate-y-2 ${className}`}
+      className={`group relative flex flex-col items-center justify-end h-[260px] sm:h-[280px] pb-8 w-full cursor-pointer focus:outline-none select-none z-10 hover:z-50 focus:z-50 transition-transform duration-300 hover:-translate-y-1.5 ${className}`}
       tabIndex={0}
       role="button"
       aria-label={`View details for project ${grave.project_name}`}
@@ -64,8 +64,8 @@ export const GraveCard: React.FC<GraveCardProps> = ({ grave, index = 0, classNam
         GRAVE STONE
       */}
       <div 
-        className="relative z-10 w-40 h-56 border-x-4 border-t-4 border-zinc-500/90 rounded-t-full rounded-b-md 
-                   flex flex-col items-center justify-center p-4 text-center overflow-hidden
+        className="relative z-10 w-36 h-48 sm:w-40 sm:h-52 border-x-4 border-t-4 border-zinc-500/90 rounded-t-full rounded-b-md 
+                   flex flex-col items-center justify-center p-3 sm:p-4 text-center overflow-hidden
                    group-hover:border-zinc-400 group-hover:shadow-[0_0_40px_10px_rgba(197,48,48,0.3)]
                    transition-all duration-500 ease-out"
         style={{
@@ -77,10 +77,10 @@ export const GraveCard: React.FC<GraveCardProps> = ({ grave, index = 0, classNam
       >
         
         {/* Engraving Texture */}
-        <div className="space-y-4 opacity-90 relative z-20 w-full px-2 mix-blend-multiply">
-           <div className="text-zinc-900 text-3xl font-serif leading-none drop-shadow-sm">✟</div>
+        <div className="space-y-2.5 sm:space-y-3 opacity-90 relative z-20 w-full px-1.5 mix-blend-multiply">
+           <div className="text-zinc-900 text-2xl sm:text-3xl font-serif leading-none drop-shadow-sm">✟</div>
            
-           <h3 className="font-averia font-bold text-zinc-900 uppercase tracking-tighter text-lg break-words leading-tight shadow-sm line-clamp-3">
+           <h3 className="font-averia font-bold text-zinc-900 uppercase tracking-tighter text-base sm:text-lg break-words leading-tight shadow-sm line-clamp-3">
              {grave.project_name}
            </h3>
            
@@ -92,15 +92,15 @@ export const GraveCard: React.FC<GraveCardProps> = ({ grave, index = 0, classNam
         </div>
 
         {/* Bottom dirt gradient */}
-        <div className="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-background via-background/80 to-transparent pointer-events-none" />
+        <div className="absolute bottom-0 inset-x-0 h-14 bg-gradient-to-t from-background via-background/80 to-transparent pointer-events-none" />
       </div>
 
       {/* Ground Shadow */}
-      <div className="absolute bottom-[-10px] w-56 h-6 bg-[#c53030]/10 blur-xl rounded-[100%] z-0 opacity-0 group-hover:opacity-100 group-hover:w-64 group-hover:bg-[#c53030]/20 transition-all duration-500" />
-      <div className="absolute bottom-[-5px] w-48 h-8 bg-black blur-md rounded-[100%] z-0 opacity-80 group-hover:w-56 group-hover:opacity-100 transition-all duration-500" />
+      <div className="absolute bottom-6 w-52 h-5 bg-[#c53030]/10 blur-xl rounded-[100%] z-0 opacity-0 group-hover:opacity-100 group-hover:w-60 group-hover:bg-[#c53030]/20 transition-all duration-500" />
+      <div className="absolute bottom-7 w-44 h-6 bg-black blur-md rounded-[100%] z-0 opacity-80 group-hover:w-52 group-hover:opacity-100 transition-all duration-500" />
 
       {/* User Avatar Label */}
-      <div className="absolute -bottom-9 left-1/2 -translate-x-1/2 z-30">
+      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 z-30">
         {!grave.is_anonymous && grave.user_name ? (
           <Link 
             to={`/user/${grave.user_name}`}
@@ -126,7 +126,7 @@ export const GraveCard: React.FC<GraveCardProps> = ({ grave, index = 0, classNam
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-950/90 border border-zinc-800/80 shadow-md whitespace-nowrap">
             <span className="text-[10px]">👻</span>
             <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
-              Anonymous
+              Anonymous Builder
             </span>
           </div>
         )}

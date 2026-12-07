@@ -52,7 +52,7 @@ Dev Graveyard combines modern web performance with an atmospheric, dark-gothic v
 - **Interactive FAQ Accordion:** Professional FAQ answering top developer questions (project eligibility, GitHub privacy, anonymous burials, GraveScore calculations, and tributes).
 - **Live Cemetery Pulse Metrics:** Real-time counters showing total graves laid to rest, respects paid, and community eulogies.
 
-### 4.2. Grave Sanctuary & Cemetery Feed (`/cemetery`)
+### 4.2. Cemetery Feed (`/cemetery`)
 - **Real-Time Cemetery Feed:** Browse public project graves laid to rest by the community.
 - **Multi-Vector Search:** Instant client-side filtering matching project names, technology stacks, or author usernames.
 - **Developer Shortcut Search:** Direct handle navigation allowing users to jump straight to any developer's public crypt (`/user/:username`).
@@ -119,7 +119,7 @@ The platform incorporates a multi-factor scoring engine that evaluates each grav
 - **Anonymous Developer Sin Wall:** An unvarnished board where engineers post short, anonymous confessions (e.g., hardcoded database passwords, skipped test suites, abandoned side-projects).
 - **Stone Tablet Aesthetics:** Notes rendered as aged stone slabs with natural angular variance and custom slate textures.
 - **Live Sync & Moderation:** Real-time Firestore snapshot listener with client-side length enforcement (140 characters).
-- **Atmospheric Visuals:** Animated bats fluttering across the screen at randomized intervals.
+- **Authenticated Posting, Anonymous Wall:** Posting requires a signed-in account (`user_id` stored for ownership/credit), while no author identity is displayed on the wall.
 
 ### 4.8. Developer Profile & Personal Crypt (`/profile` & `/user/:username`)
 - **Identity & Handle Reservation:** Guaranteed unique `@username` claims verified via atomic checks.
@@ -152,7 +152,7 @@ Outlines four strategic feature expansions:
 | `/users/{userId}/shared_graves/{shareId}` | Sent and received grave dispatches | `graveId`, `graveName`, `fromUserId`, `fromUsername`, `toUserId`, `toUsername`, `direction`, `createdAt` |
 | `/usernames/{username}` | Handle reservation registry | `uid` |
 | `/friend_requests/{requestId}` | Social request queue | `fromUserId`, `fromUsername`, `toUserId`, `toUsername`, `status`, `createdAt` |
-| `/confessions/{confessionId}` | Anonymous developer sin wall | `text`, `color`, `rotation`, `createdAt` |
+| `/confessions/{confessionId}` | Anonymous developer sin wall | `text`, `color`, `rotation`, `user_id`, `createdAt` |
 
 ---
 

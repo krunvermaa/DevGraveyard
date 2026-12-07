@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../firebase';
-import { collection, addDoc, deleteDoc, doc, query, orderBy, limit, onSnapshot, serverTimestamp, updateDoc, increment } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, query, orderBy, limit, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { motion, AnimatePresence } from 'motion/react';
-import { Loader2, Trash2 } from 'lucide-react';
+import { Loader2, Trash2, Lock } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { AuthPromptModal } from '../components/AuthPromptModal';
 
 interface Confession {
   id: string;
@@ -10,7 +12,7 @@ interface Confession {
   color: string;
   rotation: number;
   createdAt: number;
-  
+  user_id?: string;
 }
 
 const COLORS = [
@@ -24,45 +26,17 @@ const COLORS = [
 
 const PROFANITY_REGEX = /fuck|shit|bitch|asshole|cunt|dick|pussy|whore|slut/i;
 
-const BatsAnimation = () => {
-  return (
-    <div className="absolute inset-0 pointer-events-none z-[1] overflow-hidden">
-      {[...Array(8)].map((_, i) => (
-        <motion.div
-          key={i}
-          className="absolute"
-          initial={{
-            x: -100,
-            y: typeof window !== 'undefined' ? Math.random() * window.innerHeight : 500,
-            scale: Math.random() * 0.5 + 0.5,
-            opacity: 0,
-          }}
-          animate={{
-            x: typeof window !== 'undefined' ? window.innerWidth + 100 : 1000,
-            y: typeof window !== 'undefined' ? Math.random() * window.innerHeight : 500,
-            opacity: [0, 0.6, 0.6, 0],
-          }}
-          transition={{
-            duration: Math.random() * 8 + 6,
-            repeat: Infinity,
-            delay: Math.random() * 10,
-            ease: "easeInOut",
-          }}
-        >
-          <span className="text-4xl grayscale opacity-30 drop-shadow-md inline-block" style={{ transform: 'scaleX(-1)' }}>🦇</span>
-        </motion.div>
-      ))}
-    </div>
-  );
-};
-
 export const Confessions: React.FC = () => {
+  const { user, userProfile, loading: authLoading } = useAuth();
   const [confessions, setConfessions] = useState<Confession[]>([]);
   const [loading, setLoading] = useState(true);
   const [myConfessionIds, setMyConfessionIds] = useState<string[]>([]);
   const [text, setText] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+
+  const isAuthenticated = Boolean(user && userProfile);
 
   useEffect(() => {
     const savedIds = localStorage.getItem('my_confession_ids');
@@ -84,7 +58,8 @@ export const Confessions: React.FC = () => {
           text: d.text,
           color: d.color || COLORS[0],
           rotation: d.rotation || 0,
-          createdAt: d.createdAt?.toMillis() || Date.now()
+          createdAt: d.createdAt?.toMillis() || Date.now(),
+          user_id: d.user_id,
         } as Confession;
       });
       setConfessions(data);
@@ -107,6 +82,10 @@ export const Confessions: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user || !userProfile) {
+      setShowAuthModal(true);
+      return;
+    }
     if (!text.trim()) return;
     
     if (text.length > 140) {
@@ -144,6 +123,7 @@ export const Confessions: React.FC = () => {
         text: text.trim(),
         color,
         rotation,
+        user_id: user.uid,
         createdAt: serverTimestamp()
       });
 
@@ -192,7 +172,6 @@ export const Confessions: React.FC = () => {
 
       {/* Fog effects */}
       <div className="fixed inset-0 pointer-events-none z-0 bg-gradient-to-t from-black/80 via-transparent to-black/40" />
-      <BatsAnimation />
 
       <div className="w-full max-w-2xl mx-auto mb-16 mt-8 relative z-10 text-center">
         <h1 className="text-4xl md:text-5xl font-bold font-serif text-white mb-4 tracking-widest uppercase drop-shadow-[0_0_15px_rgba(255,255,255,0.2)] border-b border-white/10 pb-6 inline-block">
@@ -202,37 +181,65 @@ export const Confessions: React.FC = () => {
           Anonymous developer secrets. Max 140 characters. 2 posts per hour.
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-4 text-left bg-zinc-950/80 backdrop-blur-md p-6 sm:p-8 rounded-3xl border border-zinc-800 shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#c53030]/50 to-transparent" />
-          <div className="relative">
-            <textarea
-              value={text}
-              onChange={(e) => {
-                setText(e.target.value);
-                setError(null);
-              }}
-              maxLength={140}
-              placeholder="I pushed to production on Friday at 5 PM..."
-              className="w-full h-28 bg-black/60 border border-zinc-800 rounded-2xl p-5 text-zinc-200 placeholder-zinc-700 focus:outline-none focus:border-[#c53030]/50 transition-colors resize-none font-mono text-base shadow-inner"
-            />
-            <span className={`absolute bottom-4 right-4 text-xs font-mono font-bold ${text.length > 130 ? 'text-[#c53030]' : 'text-zinc-600'}`}>
-              {text.length}/140
-            </span>
+        {authLoading ? (
+          <div className="mt-8 bg-zinc-950/80 backdrop-blur-md p-8 rounded-3xl border border-zinc-800 shadow-2xl flex items-center justify-center">
+            <Loader2 className="w-6 h-6 text-zinc-500 animate-spin" />
           </div>
+        ) : isAuthenticated ? (
+          <form onSubmit={handleSubmit} className="mt-8 space-y-4 text-left bg-zinc-950/80 backdrop-blur-md p-6 sm:p-8 rounded-3xl border border-zinc-800 shadow-2xl relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#c53030]/50 to-transparent" />
+            <div className="relative">
+              <textarea
+                value={text}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setError(null);
+                }}
+                maxLength={140}
+                placeholder="I pushed to production on Friday at 5 PM..."
+                className="w-full h-28 bg-black/60 border border-zinc-800 rounded-2xl p-5 text-zinc-200 placeholder-zinc-700 focus:outline-none focus:border-[#c53030]/50 transition-colors resize-none font-mono text-base shadow-inner"
+              />
+              <span className={`absolute bottom-4 right-4 text-xs font-mono font-bold ${text.length > 130 ? 'text-[#c53030]' : 'text-zinc-600'}`}>
+                {text.length}/140
+              </span>
+            </div>
 
-          {error && (
-            <p className="text-[#c53030] text-xs font-mono text-center bg-[#c53030]/10 py-2.5 rounded-xl border border-[#c53030]/20">{error}</p>
-          )}
+            {error && (
+              <p className="text-[#c53030] text-xs font-mono text-center bg-[#c53030]/10 py-2.5 rounded-xl border border-[#c53030]/20">{error}</p>
+            )}
 
-          <button
-            type="submit"
-            disabled={!text.trim() || submitting}
-            className="w-full py-4 bg-zinc-900 border border-zinc-700 hover:border-[#c53030]/80 text-zinc-100 hover:text-white rounded-2xl font-mono uppercase tracking-widest hover:bg-zinc-800 hover:shadow-[0_0_25px_-5px_rgba(197,48,48,0.4)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 font-bold shadow-lg active:scale-[0.99] cursor-pointer"
-          >
-            {submitting && <Loader2 className="w-5 h-5 animate-spin text-[#c53030]" />}
-            Bury Confession
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={!text.trim() || submitting}
+              className="w-full py-4 bg-zinc-900 border border-zinc-700 hover:border-[#c53030]/80 text-zinc-100 hover:text-white rounded-2xl font-mono uppercase tracking-widest hover:bg-zinc-800 hover:shadow-[0_0_25px_-5px_rgba(197,48,48,0.4)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 font-bold shadow-lg active:scale-[0.99] cursor-pointer"
+            >
+              {submitting && <Loader2 className="w-5 h-5 animate-spin text-[#c53030]" />}
+              Bury Confession
+            </button>
+          </form>
+        ) : (
+          <div className="mt-8 bg-zinc-950/80 backdrop-blur-md p-6 sm:p-8 rounded-3xl border border-zinc-800 shadow-2xl relative overflow-hidden space-y-4">
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#c53030]/50 to-transparent" />
+            <div className="w-11 h-11 rounded-xl bg-[#c53030]/10 border border-[#c53030]/30 flex items-center justify-center text-[#c53030] mx-auto">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="font-mono text-base font-semibold text-white uppercase tracking-wider">
+                Sign In to Confess
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-400 font-sans max-w-md mx-auto leading-relaxed">
+                Confessions appear anonymously on the wall, but require a signed-in account to post.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowAuthModal(true)}
+              className="w-full sm:w-auto px-8 py-3.5 bg-[#c53030] hover:bg-[#b02727] text-white rounded-2xl font-mono text-xs uppercase tracking-widest transition-all font-bold shadow-lg cursor-pointer"
+            >
+              Sign In to Post Confession
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="w-full max-w-7xl mx-auto px-4 pb-20 relative z-10">
@@ -244,7 +251,7 @@ export const Confessions: React.FC = () => {
           <div className="flex flex-wrap justify-center gap-6 sm:gap-8 lg:gap-12">
             <AnimatePresence>
               {confessions.map((confession, index) => {
-                const isMine = myConfessionIds.includes(confession.id);
+                const isMine = Boolean((user && confession.user_id === user.uid) || myConfessionIds.includes(confession.id));
                 
                 // Pseudo-random offsets based on index for disorganized look
                 const offsetX = Math.sin(index * 1.5) * 40;
@@ -307,6 +314,12 @@ export const Confessions: React.FC = () => {
           </div>
         )}
       </div>
+
+      <AuthPromptModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        actionText="post an anonymous confession"
+      />
     </div>
   );
 };

@@ -8,6 +8,8 @@ import { UsernameSelection } from './components/UsernameSelection';
 const Landing = lazy(() => import('./pages/Landing').then(m => ({ default: m.Landing })));
 const Home = lazy(() => import('./pages/Home').then(m => ({ default: m.Home })));
 const Cemetery = lazy(() => import('./pages/Cemetery').then(m => ({ default: m.Cemetery })));
+const Scroll = lazy(() => import('./pages/Scroll').then(m => ({ default: m.Scroll })));
+const GraveDiscussions = lazy(() => import('./pages/GraveDiscussions').then(m => ({ default: m.GraveDiscussions })));
 const SubmitGrave = lazy(() => import('./pages/SubmitGrave').then(m => ({ default: m.SubmitGrave })));
 const Login = lazy(() => import('./pages/Login').then(m => ({ default: m.Login })));
 const Profile = lazy(() => import('./pages/Profile').then(m => ({ default: m.Profile })));
@@ -47,10 +49,12 @@ const App: React.FC = () => {
         <Layout>
           <Suspense fallback={<PageLoader />}>
             <Routes>
-              {/* Public Sanctuary Routes (No Auth Wall) */}
+              {/* Public Cemetery Routes (No Auth Wall) */}
               <Route path="/" element={<Landing />} />
               <Route path="/cemetery" element={<Cemetery />} />
+              <Route path="/scroll" element={<Scroll />} />
               <Route path="/grave/:id" element={<GraveView />} />
+              <Route path="/grave/:id/discussions" element={<GraveDiscussions />} />
               <Route path="/confessions" element={<Confessions />} />
               <Route path="/leaderboard" element={<Leaderboard />} />
               <Route path="/upcoming" element={<Upcoming />} />

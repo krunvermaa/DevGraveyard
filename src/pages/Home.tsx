@@ -41,8 +41,8 @@ const FAQS: FaqItem[] = [
     answer: "Pressing F increments the memorial respect counter, triggers rising soul embers, and acknowledges the hours invested into the build. Long pressing the button reveals the list of peers who visited the grave."
   },
   {
-    question: "What are Cemetery Reels and Community Discussions?",
-    answer: "Cemetery Reels lets you browse buried projects in an IG-style vertical snap-scrolling feed with quick actions for respects, discussions, and sharing, or switch to Grid View anytime. Opening any grave also reveals Community Discussions where developers can share post-mortem takeaways and reply to fellow builders."
+    question: "What are Cemetery Scroll and Community Discussions?",
+    answer: "Cemetery Scroll lets you browse buried projects in an IG-style vertical snap-scrolling feed with quick actions for respects, discussions, and sharing, or switch to Grid View anytime. Opening any grave also reveals Community Discussions where developers can share post-mortem takeaways and reply to fellow builders."
   },
   {
     question: "Can I edit or delete my grave if I decide to revive the project?",
@@ -184,7 +184,7 @@ export const Home: React.FC = () => {
             Everything in Dev Graveyard
           </h2>
           <p className="text-sm text-zinc-400 font-sans">
-            A walkthrough of the tools and features available to every developer in the sanctuary.
+            A walkthrough of the tools and features available to every developer in the cemetery.
           </p>
         </div>
 
@@ -196,11 +196,11 @@ export const Home: React.FC = () => {
                 <span className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-[#c53030]">
                   <Search className="w-5 h-5" />
                 </span>
-                <span className="font-mono text-[10px] text-zinc-500 uppercase tracking-widest">Sanctuary</span>
+                <span className="font-mono text-[10px] text-zinc-500 uppercase tracking-widest">Cemetery</span>
               </div>
               <h3 className="font-mono text-lg font-semibold text-white">The Cemetery Feed</h3>
               <p className="text-xs sm:text-sm text-zinc-400 font-sans leading-relaxed">
-                Browse projects in IG-style <strong className="text-zinc-200">Reels Mode</strong> with vertical snap-scrolling or switch to classic <strong className="text-zinc-200">Grid View</strong>. Filter by language, framework, or cause of death such as Scope Creep, Technical Roadblocks, or Market Fit Missing.
+                Browse projects in IG-style <strong className="text-zinc-200">Scroll Mode</strong> with vertical snap-scrolling or switch to classic <strong className="text-zinc-200">Grid View</strong>. Filter by language, framework, or cause of death such as Scope Creep, Technical Roadblocks, or Market Fit Missing.
               </p>
             </div>
             <div className="pt-4 border-t border-zinc-900">

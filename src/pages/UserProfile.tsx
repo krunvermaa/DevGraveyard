@@ -96,6 +96,11 @@ export const UserProfile: React.FC = () => {
     return () => unsubscribe();
   }, [profileUser, user]);
 
+  const publicGraves = useMemo(
+    () => graves.filter(grave => !grave.is_anonymous),
+    [graves]
+  );
+
   const userGraveScore = useMemo(() => calculateUserTotalScore(graves), [graves]);
 
   if (loading) {
@@ -184,7 +189,7 @@ export const UserProfile: React.FC = () => {
               
               <div className="flex flex-wrap justify-center sm:justify-start gap-4 sm:gap-6 text-sm font-mono text-zinc-400">
                 <div className="flex flex-col items-center sm:items-start">
-                  <span className="text-xl text-zinc-200">{graves.length}</span>
+                  <span className="text-xl text-zinc-200">{publicGraves.length}</span>
                   <span className="text-[10px] uppercase tracking-widest text-[#c53030]">Graves</span>
                 </div>
                 <div className="hidden sm:block w-px h-8 bg-zinc-800" />
@@ -226,7 +231,7 @@ export const UserProfile: React.FC = () => {
             <div className="h-px flex-1 bg-gradient-to-r from-zinc-800 to-transparent" />
           </div>
           
-          {graves.length === 0 ? (
+          {publicGraves.length === 0 ? (
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -238,7 +243,7 @@ export const UserProfile: React.FC = () => {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-x-8 gap-y-32 md:gap-y-40 mt-12 px-2">
               <AnimatePresence>
-                {graves.map((grave, index) => (
+                {publicGraves.map((grave, index) => (
                   <motion.div
                     key={grave.id}
                     initial={{ opacity: 0, y: 20 }}

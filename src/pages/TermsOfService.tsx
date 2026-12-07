@@ -11,7 +11,7 @@ export const TermsOfService: React.FC = () => {
           className="inline-flex items-center gap-2 text-xs font-mono text-zinc-500 hover:text-white transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to DevGraveyard Sanctuary</span>
+          <span>Back to DevGraveyard Cemetery</span>
         </Link>
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-[#c53030]/10 border border-[#c53030]/30 text-[#c53030]">
@@ -31,7 +31,7 @@ export const TermsOfService: React.FC = () => {
       <section className="space-y-4">
         <h2 className="font-mono text-lg font-semibold text-white flex items-center gap-2">
           <Scale className="w-4 h-4 text-[#c53030]" />
-          1. Acceptance of Sanctuary Terms
+          1. Acceptance of Cemetery Terms
         </h2>
         <p className="font-sans text-sm text-zinc-400 leading-relaxed">
           By accessing or interacting with DevGraveyard, including viewing tombstones, burying projects, pressing 'F' to pay respects, leaving eulogies, or posting confessions, you agree to be bound by these Terms of Service.

@@ -239,7 +239,7 @@ export const GraveDiscussions: React.FC = () => {
           <button
             type="button"
             onClick={() => setSortBy('newest')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono transition-colors cursor-pointer ${
               sortBy === 'newest'
                 ? 'bg-zinc-800 text-white'
                 : 'text-zinc-400 hover:text-zinc-200'
@@ -251,7 +251,7 @@ export const GraveDiscussions: React.FC = () => {
           <button
             type="button"
             onClick={() => setSortBy('helpful')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono transition-colors cursor-pointer ${
               sortBy === 'helpful'
                 ? 'bg-zinc-800 text-white'
                 : 'text-zinc-400 hover:text-zinc-200'

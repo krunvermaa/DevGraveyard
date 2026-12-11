@@ -282,7 +282,7 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
         {/* Quick Close Button with 44px Touch Target */}
         <button
           onClick={onClose}
-          className="min-h-[44px] min-w-[44px] p-2 flex items-center justify-center absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 text-zinc-400 hover:text-white hover:bg-white/10 rounded-full transition-colors z-20 border border-transparent hover:border-zinc-700/60 cursor-pointer"
+          className="min-h-[44px] min-w-[44px] p-2 flex items-center justify-center absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 text-zinc-400 hover:text-white hover:bg-white/10 rounded-xl transition-colors z-20 border border-transparent hover:border-zinc-700/60 cursor-pointer"
           aria-label="Close modal"
         >
           <X className="w-5 h-5" />
@@ -297,7 +297,7 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
         </span>
 
         {/* Project Name */}
-        <h2 className="text-2xl sm:text-3xl font-bold font-sans text-zinc-100 tracking-tight line-clamp-2 px-6">
+        <h2 className="text-2xl sm:text-3xl font-bold font-sans text-zinc-100 tracking-tight line-clamp-2 px-6 w-full break-words">
           {grave.project_name}
         </h2>
 
@@ -350,11 +350,11 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
         <div className="w-full h-px bg-zinc-800/80 my-1" />
 
         {/* The Lesson Learned */}
-        <div className="space-y-0.5 max-w-lg">
+        <div className="space-y-0.5 max-w-lg w-full min-w-0">
           <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-600 block">
             Epitaph & Lesson Learned
           </span>
-          <p className="font-serif italic text-sm sm:text-base text-zinc-300 leading-snug line-clamp-3">
+          <p className="font-serif italic text-sm sm:text-base text-zinc-300 leading-snug line-clamp-3 break-words">
             "{grave.lesson_learned}"
           </p>
         </div>
@@ -415,7 +415,7 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
                 title="Create Memorial Share Card"
               >
                 <ImageIcon className="w-3.5 h-3.5 text-red-400" />
-                <span className="hidden sm:inline">Memorial Card</span>
+                <span>Memorial Card</span>
               </button>
 
               {/* Share with Friend */}
@@ -473,13 +473,13 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
                     <div className="flex items-center gap-1">
                       <button
                         onClick={handleDeleteGrave}
-                        className="px-2 py-1 bg-red-600 text-white rounded text-[10px] font-mono uppercase hover:bg-red-700 cursor-pointer"
+                        className="px-2 py-1 bg-red-600 text-white rounded-xl text-[10px] font-mono uppercase hover:bg-red-700 cursor-pointer"
                       >
                         Confirm
                       </button>
                       <button
                         onClick={() => setIsConfirmingDelete(false)}
-                        className="px-2 py-1 bg-zinc-800 text-zinc-300 rounded text-[10px] font-mono uppercase hover:bg-zinc-700 cursor-pointer"
+                        className="px-2 py-1 bg-zinc-800 text-zinc-300 rounded-xl text-[10px] font-mono uppercase hover:bg-zinc-700 cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -487,7 +487,7 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
                   ) : (
                     <button
                       onClick={() => setIsConfirmingDelete(true)}
-                      className="p-2 text-zinc-600 hover:text-red-400 hover:bg-white/5 rounded-lg transition-colors cursor-pointer"
+                      className="p-2 text-zinc-600 hover:text-red-400 hover:bg-white/5 rounded-xl transition-colors cursor-pointer"
                       title="Delete Grave"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -532,7 +532,7 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
                         {(e.user_id === user?.uid || e.user_name === userProfile?.username || grave.user_id === user?.uid) && (
                           <button
                             onClick={(evt) => handleDeleteEulogy(e, evt)}
-                            className="opacity-0 group-hover/eulogy:opacity-100 transition-opacity text-zinc-500 hover:text-red-400 p-1 rounded hover:bg-white/5 cursor-pointer"
+                            className="opacity-100 sm:opacity-0 sm:group-hover/eulogy:opacity-100 transition-opacity text-zinc-500 hover:text-red-400 p-1 rounded-xl hover:bg-white/5 cursor-pointer"
                             title="Delete Eulogy"
                           >
                             <Trash2 className="w-3 h-3" />
@@ -540,7 +540,7 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
                         )}
                       </div>
                     </div>
-                    <p className="text-xs text-zinc-300 leading-relaxed font-sans">{e.text}</p>
+                    <p className="text-xs text-zinc-300 leading-relaxed font-sans break-words">{e.text}</p>
                   </motion.div>
                 ))
               )}

@@ -340,7 +340,7 @@ export const FriendsManager: React.FC = () => {
                 <Button 
                   onClick={handleSendRequest} 
                   variant="secondary"
-                  className="bg-red-600/20 text-red-200 hover:text-white border border-red-500/40 hover:border-red-500 hover:bg-red-600 h-8 text-xs font-mono px-3.5 rounded-lg transition-all shadow-sm shrink-0"
+                  className="bg-red-600/20 text-red-200 hover:text-white border border-red-500/40 hover:border-red-500 hover:bg-red-600 h-8 text-xs font-mono px-3.5 rounded-xl transition-all shadow-sm shrink-0"
                 >
                   Send Request
                 </Button>
@@ -389,14 +389,14 @@ export const FriendsManager: React.FC = () => {
                           <Button 
                             onClick={() => setConfirmFriendId(null)} 
                             variant="secondary"
-                            className="h-7 px-2.5 text-[11px] font-mono bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 hover:bg-zinc-700 rounded-lg"
+                            className="h-7 px-2.5 text-[11px] font-mono bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 hover:bg-zinc-700 rounded-xl"
                           >
                             Cancel
                           </Button>
                           <Button 
                             onClick={() => handleRemoveFriend(friend.uid)} 
                             variant="danger"
-                            className="h-7 px-2.5 text-[11px] font-mono bg-red-600 text-white border border-red-500 hover:bg-red-700 rounded-lg shadow-sm"
+                            className="h-7 px-2.5 text-[11px] font-mono bg-red-600 text-white border border-red-500 hover:bg-red-700 rounded-xl shadow-sm"
                           >
                             Confirm
                           </Button>
@@ -405,7 +405,7 @@ export const FriendsManager: React.FC = () => {
                         <Button 
                           onClick={() => handleRemoveFriend(friend.uid)} 
                           variant="secondary"
-                          className="h-7 px-2.5 text-[11px] font-mono bg-zinc-900 text-zinc-400 hover:text-red-400 border border-zinc-800 hover:border-red-500/40 hover:bg-red-950/20 rounded-lg transition-colors"
+                          className="h-7 px-2.5 text-[11px] font-mono bg-zinc-900 text-zinc-400 hover:text-red-400 border border-zinc-800 hover:border-red-500/40 hover:bg-red-950/20 rounded-xl transition-colors"
                         >
                           Remove
                         </Button>
@@ -464,14 +464,14 @@ export const FriendsManager: React.FC = () => {
                             <Button 
                               onClick={() => setConfirmFollowerId(null)} 
                               variant="secondary"
-                              className="h-7 px-2.5 text-[11px] font-mono bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 hover:bg-zinc-700 rounded-lg"
+                              className="h-7 px-2.5 text-[11px] font-mono bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 hover:bg-zinc-700 rounded-xl"
                             >
                               Cancel
                             </Button>
                             <Button 
                               onClick={() => handleRemoveFollower(follower.uid)} 
                               variant="danger"
-                              className="h-7 px-2.5 text-[11px] font-mono bg-red-600 text-white border border-red-500 hover:bg-red-700 rounded-lg shadow-sm"
+                              className="h-7 px-2.5 text-[11px] font-mono bg-red-600 text-white border border-red-500 hover:bg-red-700 rounded-xl shadow-sm"
                             >
                               Confirm
                             </Button>
@@ -480,7 +480,7 @@ export const FriendsManager: React.FC = () => {
                           <Button 
                             onClick={() => handleRemoveFollower(follower.uid)} 
                             variant="secondary"
-                            className="h-7 px-2.5 text-[11px] font-mono bg-zinc-900 text-zinc-400 hover:text-red-400 border border-zinc-800 hover:border-red-500/40 hover:bg-red-950/20 rounded-lg transition-colors"
+                            className="h-7 px-2.5 text-[11px] font-mono bg-zinc-900 text-zinc-400 hover:text-red-400 border border-zinc-800 hover:border-red-500/40 hover:bg-red-950/20 rounded-xl transition-colors"
                           >
                             Remove
                           </Button>
@@ -507,7 +507,7 @@ export const FriendsManager: React.FC = () => {
                 </h3>
               </div>
               {incomingRequests.length > 0 && (
-                <span className="bg-red-600 text-white font-mono font-bold text-[10px] px-2.5 py-0.5 rounded-full shadow-sm animate-pulse">
+                <span className="bg-red-600 text-white font-mono font-bold text-[10px] px-2.5 py-0.5 rounded-full shadow-sm">
                   {incomingRequests.length}
                 </span>
               )}
@@ -538,14 +538,14 @@ export const FriendsManager: React.FC = () => {
                       <Button 
                         onClick={() => handleRespond(req, true)} 
                         variant="secondary"
-                        className="h-7 px-3 text-[11px] font-mono bg-red-600 text-white font-semibold border border-red-500 hover:bg-red-700 rounded-lg shadow-sm"
+                        className="h-7 px-3 text-[11px] font-mono bg-red-600 text-white font-semibold border border-red-500 hover:bg-red-700 rounded-xl shadow-sm"
                       >
                         Accept
                       </Button>
                       <Button 
                         onClick={() => handleRespond(req, false)} 
                         variant="secondary"
-                        className="h-7 px-3 text-[11px] font-mono bg-zinc-800 text-zinc-300 hover:text-red-300 border border-zinc-700 hover:border-red-500/40 hover:bg-zinc-700 rounded-lg transition-colors"
+                        className="h-7 px-3 text-[11px] font-mono bg-zinc-800 text-zinc-300 hover:text-red-300 border border-zinc-700 hover:border-red-500/40 hover:bg-zinc-700 rounded-xl transition-colors"
                       >
                         Reject
                       </Button>
@@ -605,7 +605,7 @@ export const FriendsManager: React.FC = () => {
                       <Button 
                         onClick={() => handleCancelRequest(req.id)} 
                         variant="secondary"
-                        className="h-7 px-2.5 text-[11px] font-mono bg-zinc-900 text-zinc-400 hover:text-red-400 border border-zinc-800 hover:border-red-500/40 hover:bg-red-950/20 rounded-lg transition-colors shrink-0"
+                        className="h-7 px-2.5 text-[11px] font-mono bg-zinc-900 text-zinc-400 hover:text-red-400 border border-zinc-800 hover:border-red-500/40 hover:bg-red-950/20 rounded-xl transition-colors shrink-0"
                       >
                         Cancel
                       </Button>
@@ -642,7 +642,7 @@ export const FriendsManager: React.FC = () => {
                   <Button
                     onClick={handleCopyLink}
                     variant="secondary"
-                    className="h-8 px-3 text-xs font-mono bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 hover:border-red-500/50 flex items-center gap-1.5 shrink-0 transition-colors rounded-lg"
+                    className="h-8 px-3 text-xs font-mono bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 hover:border-red-500/50 flex items-center gap-1.5 shrink-0 transition-colors rounded-xl"
                   >
                     {copiedLink ? (
                       <>

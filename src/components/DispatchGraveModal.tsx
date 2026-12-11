@@ -16,7 +16,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { getUserGraves, getGraves } from '../services/graveService';
 import { shareGraveWithFriend } from '../services/userService';
 import { Grave, Friend } from '../types';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, onSnapshot, getDocs, query, where, limit } from 'firebase/firestore';
 import { db } from '../firebase';
 import { Link } from 'react-router-dom';
 
@@ -46,6 +46,8 @@ export const DispatchGraveModal: React.FC<DispatchGraveModalProps> = ({
   const [selectedFriend, setSelectedFriend] = useState<Friend | null>(null);
   const [graveSearch, setGraveSearch] = useState('');
   const [friendSearch, setFriendSearch] = useState('');
+  const [searchedUsers, setSearchedUsers] = useState<Friend[]>([]);
+  const [searchingUsers, setSearchingUsers] = useState(false);
 
   // Submission states
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -118,6 +120,58 @@ export const DispatchGraveModal: React.FC<DispatchGraveModalProps> = ({
 
     return () => unsubscribe();
   }, [isOpen, user]);
+
+  // Search any username across `users` collection (non-friends included)
+  useEffect(() => {
+    if (!isOpen || !user) return;
+    const raw = friendSearch.trim().toLowerCase().replace(/^@/, '');
+    if (!raw) {
+      setSearchedUsers([]);
+      setSearchingUsers(false);
+      return;
+    }
+
+    let isCancelled = false;
+    setSearchingUsers(true);
+    const timer = setTimeout(async () => {
+      try {
+        const usersRef = collection(db, 'users');
+        const q = query(
+          usersRef,
+          where('username', '>=', raw),
+          where('username', '<=', `${raw}\uf8ff`),
+          limit(10)
+        );
+        const snap = await getDocs(q);
+        if (isCancelled) return;
+
+        const friendIds = new Set(friends.map(f => f.uid));
+        const results: Friend[] = [];
+        snap.forEach((docSnap) => {
+          if (docSnap.id === user.uid || friendIds.has(docSnap.id)) return;
+          const data = docSnap.data();
+          if (data?.username) {
+            results.push({
+              uid: docSnap.id,
+              username: String(data.username),
+              addedAt: '',
+            });
+          }
+        });
+        setSearchedUsers(results);
+      } catch (err) {
+        console.error('Error searching users by username:', err);
+        if (!isCancelled) setSearchedUsers([]);
+      } finally {
+        if (!isCancelled) setSearchingUsers(false);
+      }
+    }, 250);
+
+    return () => {
+      isCancelled = true;
+      clearTimeout(timer);
+    };
+  }, [isOpen, user, friendSearch, friends]);
 
   // Handle ESC key to close
   useEffect(() => {
@@ -242,7 +296,7 @@ export const DispatchGraveModal: React.FC<DispatchGraveModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] min-w-[44px] p-2 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-900 rounded-lg transition-colors cursor-pointer border border-transparent hover:border-zinc-800"
+            className="min-h-[44px] min-w-[44px] p-2 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-900 rounded-xl transition-colors cursor-pointer border border-transparent hover:border-zinc-800"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -280,11 +334,11 @@ export const DispatchGraveModal: React.FC<DispatchGraveModalProps> = ({
             </label>
 
             {/* Source tabs: My Graves vs Cemetery */}
-            <div className="flex items-center gap-1 bg-zinc-900/90 p-0.5 rounded-lg border border-zinc-800 text-[11px] font-mono">
+            <div className="flex items-center gap-1 bg-zinc-900/90 p-0.5 rounded-xl border border-zinc-800 text-[11px] font-mono">
               <button
                 type="button"
                 onClick={() => setGraveSourceTab('my')}
-                className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-xl transition-colors cursor-pointer ${
                   graveSourceTab === 'my'
                     ? 'bg-[#c53030]/30 text-white border border-[#c53030]/60 font-bold'
                     : 'text-zinc-400 hover:text-zinc-200'
@@ -295,7 +349,7 @@ export const DispatchGraveModal: React.FC<DispatchGraveModalProps> = ({
               <button
                 type="button"
                 onClick={() => setGraveSourceTab('all')}
-                className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-xl transition-colors cursor-pointer ${
                   graveSourceTab === 'all'
                     ? 'bg-[#c53030]/30 text-white border border-[#c53030]/60 font-bold'
                     : 'text-zinc-400 hover:text-zinc-200'
@@ -320,7 +374,7 @@ export const DispatchGraveModal: React.FC<DispatchGraveModalProps> = ({
               <button
                 type="button"
                 onClick={() => setGraveSearch('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200 rounded-xl p-0.5"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -347,7 +401,7 @@ export const DispatchGraveModal: React.FC<DispatchGraveModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setGraveSourceTab('all')}
-                      className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-mono cursor-pointer"
+                      className="px-2.5 py-1 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-mono cursor-pointer"
                     >
                       Browse Cemetery Archives
                     </button>
@@ -420,89 +474,141 @@ export const DispatchGraveModal: React.FC<DispatchGraveModalProps> = ({
             </span>
           </div>
 
-          {/* Search Friends Input */}
+          {/* Search Friends & Any Username Input */}
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={friendSearch}
               onChange={e => setFriendSearch(e.target.value)}
-              placeholder="Search comrades by @username..."
+              placeholder="Search friends or any @username..."
               className="w-full bg-zinc-900/80 border border-zinc-800 rounded-xl pl-8 pr-7 py-1.5 text-xs font-mono text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-[#c53030]/70 transition-colors"
             />
             {friendSearch && (
               <button
                 type="button"
                 onClick={() => setFriendSearch('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200 rounded-xl p-0.5"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          {/* Friends list */}
-          <div className="max-h-36 overflow-y-auto space-y-1.5 pr-1 custom-scrollbar">
+          {/* Friends & Searched Users list */}
+          <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1 custom-scrollbar">
             {loadingFriends ? (
               <div className="py-5 flex flex-col items-center justify-center gap-2 text-zinc-500">
                 <Loader2 className="w-5 h-5 animate-spin text-[#c53030]" />
                 <span className="text-xs font-mono">Summoning comrades...</span>
               </div>
-            ) : filteredFriends.length === 0 ? (
+            ) : filteredFriends.length === 0 && searchedUsers.length === 0 && !searchingUsers ? (
               <div className="py-5 px-4 rounded-xl bg-zinc-900/40 border border-zinc-800/60 text-center space-y-2">
                 <Users className="w-5 h-5 text-zinc-600 mx-auto" />
                 <p className="text-xs font-mono text-zinc-400">
-                  {friends.length === 0
-                    ? "You haven't connected with any fellow cryptkeepers yet."
-                    : `No comrade matches "${friendSearch}".`}
+                  {friendSearch.trim()
+                    ? `No user matches "${friendSearch}".`
+                    : "You haven't connected with any fellow cryptkeepers yet. Search any @username above!"}
                 </p>
-                {friends.length === 0 && (
+                {friends.length === 0 && !friendSearch.trim() && (
                   <Link
                     to="/profile"
                     onClick={onClose}
-                    className="inline-block mt-1 px-3 py-1 rounded-lg bg-[#c53030]/20 text-red-300 border border-[#c53030]/40 text-xs font-mono hover:bg-[#c53030]/30 transition-colors uppercase tracking-wider"
+                    className="inline-block mt-1 px-3 py-1 rounded-xl bg-[#c53030]/20 text-red-300 border border-[#c53030]/40 text-xs font-mono hover:bg-[#c53030]/30 transition-colors uppercase tracking-wider"
                   >
                     [ Summon Friends on Profile ]
                   </Link>
                 )}
               </div>
             ) : (
-              filteredFriends.map(friend => {
-                const isSelected = selectedFriend?.uid === friend.uid;
-                return (
-                  <button
-                    key={friend.uid}
-                    type="button"
-                    onClick={() => setSelectedFriend(friend)}
-                    className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                      isSelected
-                        ? 'border-[#c53030] bg-[#c53030]/15 shadow-[0_0_12px_rgba(197,48,48,0.2)] ring-1 ring-[#c53030]/60'
-                        : 'border-zinc-800/80 bg-zinc-900/50 hover:bg-zinc-900 hover:border-zinc-700'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-7 h-7 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center font-mono font-bold text-xs text-zinc-300 shrink-0">
-                        {friend.username.slice(0, 2).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="font-bold text-xs sm:text-sm text-zinc-100 truncate">
-                          @{friend.username}
+              <>
+                {filteredFriends.map(friend => {
+                  const isSelected = selectedFriend?.uid === friend.uid;
+                  return (
+                    <button
+                      key={friend.uid}
+                      type="button"
+                      onClick={() => setSelectedFriend(friend)}
+                      className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                        isSelected
+                          ? 'border-[#c53030] bg-[#c53030]/15 shadow-[0_0_12px_rgba(197,48,48,0.2)] ring-1 ring-[#c53030]/60'
+                          : 'border-zinc-800/80 bg-zinc-900/50 hover:bg-zinc-900 hover:border-zinc-700'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-7 h-7 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center font-mono font-bold text-xs text-zinc-300 shrink-0">
+                          {friend.username.slice(0, 2).toUpperCase()}
+                        </div>
+                        <div className="min-w-0 flex items-center gap-2">
+                          <div className="font-bold text-xs sm:text-sm text-zinc-100 truncate">
+                            @{friend.username}
+                          </div>
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 shrink-0">
+                            Friend
+                          </span>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="shrink-0">
-                      {isSelected ? (
-                        <div className="w-5 h-5 rounded-full bg-[#c53030] flex items-center justify-center text-white">
-                          <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                      <div className="shrink-0">
+                        {isSelected ? (
+                          <div className="w-5 h-5 rounded-full bg-[#c53030] flex items-center justify-center text-white">
+                            <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                          </div>
+                        ) : (
+                          <div className="w-5 h-5 rounded-full border border-zinc-700 bg-zinc-800/40" />
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+
+                {searchingUsers && (
+                  <div className="py-2 flex items-center justify-center gap-2 text-zinc-500 text-xs font-mono">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#c53030]" />
+                    <span>Searching cemetery directory...</span>
+                  </div>
+                )}
+
+                {searchedUsers.map(u => {
+                  const isSelected = selectedFriend?.uid === u.uid;
+                  return (
+                    <button
+                      key={u.uid}
+                      type="button"
+                      onClick={() => setSelectedFriend(u)}
+                      className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                        isSelected
+                          ? 'border-[#c53030] bg-[#c53030]/15 shadow-[0_0_12px_rgba(197,48,48,0.2)] ring-1 ring-[#c53030]/60'
+                          : 'border-zinc-800/80 bg-zinc-900/50 hover:bg-zinc-900 hover:border-zinc-700'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-7 h-7 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center font-mono font-bold text-xs text-zinc-300 shrink-0">
+                          {u.username.slice(0, 2).toUpperCase()}
                         </div>
-                      ) : (
-                        <div className="w-5 h-5 rounded-full border border-zinc-700 bg-zinc-800/40" />
-                      )}
-                    </div>
-                  </button>
-                );
-              })
+                        <div className="min-w-0 flex items-center gap-2">
+                          <div className="font-bold text-xs sm:text-sm text-zinc-100 truncate">
+                            @{u.username}
+                          </div>
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-700 text-zinc-400 shrink-0">
+                            User
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="shrink-0">
+                        {isSelected ? (
+                          <div className="w-5 h-5 rounded-full bg-[#c53030] flex items-center justify-center text-white">
+                            <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                          </div>
+                        ) : (
+                          <div className="w-5 h-5 rounded-full border border-zinc-700 bg-zinc-800/40" />
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </>
             )}
           </div>
         </div>

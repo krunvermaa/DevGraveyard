@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, ArrowLeft, Lock, Database, EyeOff } from 'lucide-react';
+import { ShieldCheck, ArrowLeft, Lock, Database, EyeOff, Ghost, BarChart2, Mail } from 'lucide-react';
 
 export const PrivacyPolicy: React.FC = () => {
   return (
@@ -30,7 +30,7 @@ export const PrivacyPolicy: React.FC = () => {
 
       <section className="space-y-4">
         <h2 className="font-mono text-lg font-semibold text-white flex items-center gap-2">
-          <Lock className="w-4 h-4 text-[#c53030]" />
+          <Lock className="w-4 h-4 text-[#c53030] shrink-0" />
           1. Our Core Privacy Promise
         </h2>
         <p className="font-sans text-sm text-zinc-400 leading-relaxed">
@@ -40,7 +40,7 @@ export const PrivacyPolicy: React.FC = () => {
 
       <section className="space-y-4">
         <h2 className="font-mono text-lg font-semibold text-white flex items-center gap-2">
-          <EyeOff className="w-4 h-4 text-[#c53030]" />
+          <EyeOff className="w-4 h-4 text-[#c53030] shrink-0" />
           2. Authentication & GitHub Scopes
         </h2>
         <p className="font-sans text-sm text-zinc-400 leading-relaxed">
@@ -55,7 +55,7 @@ export const PrivacyPolicy: React.FC = () => {
 
       <section className="space-y-4">
         <h2 className="font-mono text-lg font-semibold text-white flex items-center gap-2">
-          <Database className="w-4 h-4 text-[#c53030]" />
+          <Database className="w-4 h-4 text-[#c53030] shrink-0" />
           3. Memorial Data Storage (Firestore)
         </h2>
         <p className="font-sans text-sm text-zinc-400 leading-relaxed">
@@ -69,7 +69,8 @@ export const PrivacyPolicy: React.FC = () => {
       </section>
 
       <section className="space-y-4">
-        <h2 className="font-mono text-lg font-semibold text-white">
+        <h2 className="font-mono text-lg font-semibold text-white flex items-center gap-2">
+          <Ghost className="w-4 h-4 text-[#c53030] shrink-0" />
           4. Anonymous Confessions
         </h2>
         <p className="font-sans text-sm text-zinc-400 leading-relaxed">
@@ -78,7 +79,8 @@ export const PrivacyPolicy: React.FC = () => {
       </section>
 
       <section className="space-y-4">
-        <h2 className="font-mono text-lg font-semibold text-white">
+        <h2 className="font-mono text-lg font-semibold text-white flex items-center gap-2">
+          <BarChart2 className="w-4 h-4 text-[#c53030] shrink-0" />
           5. Analytics & Cookies
         </h2>
         <p className="font-sans text-sm text-zinc-400 leading-relaxed">
@@ -87,7 +89,8 @@ export const PrivacyPolicy: React.FC = () => {
       </section>
 
       <section className="space-y-4 border-t border-zinc-800 pt-6">
-        <h2 className="font-mono text-lg font-semibold text-white">
+        <h2 className="font-mono text-lg font-semibold text-white flex items-center gap-2">
+          <Mail className="w-4 h-4 text-[#c53030] shrink-0" />
           6. Contact & Inquiries
         </h2>
         <p className="font-sans text-sm text-zinc-400 leading-relaxed">

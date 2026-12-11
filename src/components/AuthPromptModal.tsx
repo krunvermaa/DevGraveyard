@@ -58,7 +58,7 @@ export const AuthPromptModal: React.FC<AuthPromptModalProps> = ({
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 text-zinc-500 hover:text-white rounded-full transition-colors cursor-pointer"
+          className="absolute top-4 right-4 p-1.5 text-zinc-500 hover:text-white rounded-xl transition-colors cursor-pointer"
           aria-label="Close dialog"
         >
           <X className="w-4 h-4" />
@@ -97,7 +97,7 @@ export const AuthPromptModal: React.FC<AuthPromptModalProps> = ({
         <div className="w-full space-y-2 pt-2">
           <Button
             onClick={handleEnterGraveyard}
-            className="w-full h-11 text-xs font-mono uppercase tracking-widest bg-[#c53030] hover:bg-[#b02727] text-white border border-red-500/40 shadow-[0_0_20px_rgba(197,48,48,0.4)] cursor-pointer rounded-lg"
+            className="w-full h-11 text-xs font-mono uppercase tracking-widest bg-[#c53030] hover:bg-[#b02727] text-white border border-red-500/40 shadow-[0_0_20px_rgba(197,48,48,0.4)] cursor-pointer rounded-xl"
           >
             Enter Graveyard & Sign In
           </Button>

@@ -95,14 +95,14 @@ export const Cemetery: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('/scroll')}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider transition-all cursor-pointer text-zinc-400 hover:text-white"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-mono uppercase tracking-wider transition-all cursor-pointer text-zinc-400 hover:text-white"
           >
             <ScrollText className="w-3.5 h-3.5" />
             <span>SCROLL</span>
           </button>
           <button
             type="button"
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider transition-all cursor-pointer bg-[#c53030] text-white shadow-[0_0_15px_rgba(197,48,48,0.4)]"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-mono uppercase tracking-wider transition-all cursor-pointer bg-[#c53030] text-white shadow-[0_0_15px_rgba(197,48,48,0.4)]"
           >
             <LayoutGrid className="w-3.5 h-3.5" />
             <span>Grid</span>

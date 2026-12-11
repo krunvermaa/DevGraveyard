@@ -20,7 +20,7 @@ export const Button: React.FC<ButtonProps> = ({
   isLoading = false,
   ...props 
 }) => {
-  const baseStyles = "relative overflow-hidden inline-flex items-center justify-center rounded-sm text-sm font-medium transition-all duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c53030]/50 disabled:pointer-events-none disabled:opacity-50 cursor-pointer active:scale-[0.98]";
+  const baseStyles = "relative overflow-hidden inline-flex items-center justify-center rounded-xl text-sm font-medium transition-all duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c53030]/50 disabled:pointer-events-none disabled:opacity-50 cursor-pointer active:scale-[0.98]";
   
   const sizeStyles = {
     default: "h-10 px-6 py-2",
@@ -44,7 +44,7 @@ export const Button: React.FC<ButtonProps> = ({
     >
       {isLoading ? (
         <span className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest animate-pulse">
-          <span className="w-1.5 h-1.5 bg-current rounded-full animate-bounce"></span>
+          <span className="w-1.5 h-1.5 bg-current rounded-full"></span>
           Laying to rest...
         </span>
       ) : children}

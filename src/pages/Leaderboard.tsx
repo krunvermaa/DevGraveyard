@@ -7,6 +7,16 @@ import { GraveModal } from '../components/GraveModal';
 import { Loader2, Trophy, Flame, ScrollText, Link as LinkIcon, Sparkles } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 
+const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+const isWithinLastWeek = (createdAt?: string): boolean => {
+  if (!createdAt) return false;
+  const createdMs = new Date(createdAt).getTime();
+  if (Number.isNaN(createdMs)) return false;
+  const ageMs = Date.now() - createdMs;
+  return ageMs >= 0 && ageMs <= ONE_WEEK_MS;
+};
+
 export const Leaderboard: React.FC = () => {
   const [graves, setGraves] = useState<Grave[]>([]);
   const [loading, setLoading] = useState(true);
@@ -24,8 +34,10 @@ export const Leaderboard: React.FC = () => {
           return grave;
         });
 
-        // Filter those with valid safe github link and sort by GraveScore
-        allGraves = allGraves.filter(g => Boolean(g.github_link && sanitizeSafeUrl(g.github_link)));
+        // Filter those buried within the last 7 days with a valid safe GitHub link, then sort by GraveScore
+        allGraves = allGraves.filter(
+          g => isWithinLastWeek(g.created_at) && Boolean(g.github_link && sanitizeSafeUrl(g.github_link))
+        );
 
         allGraves.sort((a, b) => {
           const scoreA = calculateGraveScore(a);
@@ -77,14 +89,14 @@ export const Leaderboard: React.FC = () => {
             The Pantheon of the Dead
           </h1>
           <p className="text-zinc-400 font-mono text-xs sm:text-sm max-w-2xl mx-auto">
-            Honoring the most legendary abandoned projects. Only those with actual GitHub links are eligible for eternal glory.
+            Honoring the most legendary projects buried within the last 7 days. Only graves with valid GitHub links are eligible for the weekly Pantheon.
           </p>
         </div>
         
         <div className="space-y-3 sm:space-y-4">
           {graves.length === 0 ? (
             <div className="text-center py-16 bg-zinc-950/60 border border-zinc-800 rounded-2xl p-6">
-              <p className="text-zinc-500 font-mono text-sm">No worthy projects found in the Pantheon yet.</p>
+              <p className="text-zinc-500 font-mono text-sm">No worthy projects buried in the last 7 days have entered the Pantheon yet.</p>
             </div>
           ) : (
             graves.map((grave, index) => {
@@ -113,8 +125,8 @@ export const Leaderboard: React.FC = () => {
                       <h3 className="font-bold text-lg sm:text-xl text-zinc-100 group-hover:text-white truncate transition-colors">
                         {grave.project_name}
                       </h3>
-                      <div className="text-xs text-zinc-500 font-mono flex items-center justify-center sm:justify-start gap-2 mt-1 flex-wrap">
-                        <span>{grave.is_anonymous ? 'By Anonymous' : `By @${grave.user_name || 'unknown'}`}</span>
+                      <div className="text-xs text-zinc-500 font-mono flex items-center justify-center sm:justify-start gap-2 mt-1 flex-wrap min-w-0">
+                        <span className="truncate max-w-full">{grave.is_anonymous ? 'By Anonymous' : `By @${grave.user_name || 'unknown'}`}</span>
                         <span>•</span>
                         <a 
                           href={sanitizeSafeUrl(grave.github_link || '') || '#'} 

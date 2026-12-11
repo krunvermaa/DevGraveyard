@@ -53,7 +53,7 @@ export const Upcoming: React.FC = () => {
         
         {/* Left Column: Grim Reaper Figure & Quote */}
         <div className="w-full max-w-[240px] sm:max-w-[280px] lg:max-w-[320px] flex flex-col items-center text-center shrink-0 lg:sticky lg:top-24">
-          <div className="w-full aspect-[4/5] relative drop-shadow-[0_0_50px_rgba(0,0,0,0.9)] animate-pulse">
+          <div className="w-full aspect-[4/5] relative drop-shadow-[0_0_50px_rgba(0,0,0,0.9)]">
             <div 
               className="w-full h-full"
               style={{

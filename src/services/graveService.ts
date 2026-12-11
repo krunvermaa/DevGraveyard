@@ -5,6 +5,35 @@ import { isValidGithubRepoUrl } from './graveScoreService';
 import { sanitizeText, sanitizeSafeUrl, checkClientRateLimit } from '../utils/security';
 
 const GRAVES_COLLECTION = 'graves';
+const CACHE_TTL_MS = 20_000;
+
+interface CacheEntry<T> {
+  data: T;
+  expiresAt: number;
+}
+
+let cacheVersion = 0;
+let gravesCache: CacheEntry<Grave[]> | null = null;
+let gravesInFlight: Promise<Grave[]> | null = null;
+const graveByIdCache = new Map<string, CacheEntry<Grave | null>>();
+const graveByIdInFlight = new Map<string, Promise<Grave | null>>();
+
+/**
+ * Invalidates cached grave queries so subsequent reads reflect recent mutations.
+ */
+const invalidateGraveCache = (graveId?: string): void => {
+  cacheVersion += 1;
+  gravesCache = null;
+  gravesInFlight = null;
+
+  if (graveId) {
+    graveByIdCache.delete(graveId);
+    graveByIdInFlight.delete(graveId);
+  } else {
+    graveByIdCache.clear();
+    graveByIdInFlight.clear();
+  }
+};
 
 /**
  * Normalizes a Firestore grave document and strips author display metadata
@@ -20,28 +49,79 @@ const normalizeGrave = (id: string, data: Record<string, unknown>): Grave => {
 };
 
 export const getGrave = async (graveId: string): Promise<Grave | null> => {
-  try {
-    const docRef = doc(db, GRAVES_COLLECTION, graveId);
-    const docSnap = await getDoc(docRef);
-    if (docSnap.exists()) {
-      return normalizeGrave(docSnap.id, docSnap.data());
-    }
-    return null;
-  } catch (error) {
-    console.error("Error fetching grave:", error);
-    return null;
+  if (!graveId) return null;
+
+  const now = Date.now();
+  const cached = graveByIdCache.get(graveId);
+  if (cached && now < cached.expiresAt) {
+    return cached.data;
   }
+
+  if (gravesCache && now < gravesCache.expiresAt) {
+    const fromList = gravesCache.data.find((g) => g.id === graveId);
+    if (fromList) {
+      graveByIdCache.set(graveId, { data: fromList, expiresAt: gravesCache.expiresAt });
+      return fromList;
+    }
+  }
+
+  const existingInFlight = graveByIdInFlight.get(graveId);
+  if (existingInFlight) {
+    return existingInFlight;
+  }
+
+  const version = cacheVersion;
+  const request = (async (): Promise<Grave | null> => {
+    try {
+      const docRef = doc(db, GRAVES_COLLECTION, graveId);
+      const docSnap = await getDoc(docRef);
+      const result = docSnap.exists() ? normalizeGrave(docSnap.id, docSnap.data()) : null;
+      if (version === cacheVersion) {
+        graveByIdCache.set(graveId, { data: result, expiresAt: Date.now() + CACHE_TTL_MS });
+      }
+      return result;
+    } catch (error) {
+      console.error("Error fetching grave:", error);
+      return null;
+    } finally {
+      graveByIdInFlight.delete(graveId);
+    }
+  })();
+
+  graveByIdInFlight.set(graveId, request);
+  return request;
 };
 
 export const getGraves = async (): Promise<Grave[]> => {
-  try {
-    const q = query(collection(db, GRAVES_COLLECTION), orderBy('created_at', 'desc'));
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(docSnap => normalizeGrave(docSnap.id, docSnap.data()));
-  } catch (error) {
-    console.error("Error fetching graves:", error);
-    return [];
+  const now = Date.now();
+  if (gravesCache && now < gravesCache.expiresAt) {
+    return gravesCache.data;
   }
+
+  if (gravesInFlight) {
+    return gravesInFlight;
+  }
+
+  const version = cacheVersion;
+  const request = (async (): Promise<Grave[]> => {
+    try {
+      const q = query(collection(db, GRAVES_COLLECTION), orderBy('created_at', 'desc'));
+      const snapshot = await getDocs(q);
+      const graves = snapshot.docs.map(docSnap => normalizeGrave(docSnap.id, docSnap.data()));
+      if (version === cacheVersion) {
+        gravesCache = { data: graves, expiresAt: Date.now() + CACHE_TTL_MS };
+      }
+      return graves;
+    } catch (error) {
+      console.error("Error fetching graves:", error);
+      return [];
+    } finally {
+      gravesInFlight = null;
+    }
+  })();
+
+  gravesInFlight = request;
+  return request;
 };
 
 export const getUserGraves = async (userId: string): Promise<Grave[]> => {
@@ -122,6 +202,7 @@ export const submitGrave = async (data: GraveFormData, _userId?: string, userNam
   };
 
   const docRef = await addDoc(collection(db, GRAVES_COLLECTION), newGraveData);
+  invalidateGraveCache(docRef.id);
 
   return normalizeGrave(docRef.id, newGraveData);
 };
@@ -139,6 +220,7 @@ export const pressF = async (graveId: string, userName?: string): Promise<void> 
     respects: increment(1),
     ...(cleanUserName ? { rips: arrayUnion(cleanUserName) } : {})
   });
+  invalidateGraveCache(graveId);
 };
 
 export const unpressF = async (graveId: string, userName: string): Promise<void> => {
@@ -154,6 +236,7 @@ export const unpressF = async (graveId: string, userName: string): Promise<void>
     respects: increment(-1),
     ...(cleanUserName ? { rips: arrayRemove(cleanUserName) } : {})
   });
+  invalidateGraveCache(graveId);
 };
 
 export const dropEulogy = async (graveId: string, text: string, userName: string, userId?: string): Promise<Eulogy> => {
@@ -186,6 +269,7 @@ export const dropEulogy = async (graveId: string, text: string, userName: string
   await updateDoc(graveRef, {
     eulogies: arrayUnion(newEulogy)
   });
+  invalidateGraveCache(graveId);
 
   return newEulogy;
 };
@@ -203,12 +287,14 @@ export const deleteEulogy = async (graveId: string, eulogy: Eulogy): Promise<voi
     await updateDoc(graveRef, {
       eulogies: updatedEulogies
     });
+    invalidateGraveCache(graveId);
   }
 };
 
 export const deleteGrave = async (graveId: string): Promise<void> => {
   const graveRef = doc(db, GRAVES_COLLECTION, graveId);
   await deleteDoc(graveRef);
+  invalidateGraveCache(graveId);
 };
 
 export const updateResurrectionStatus = async (
@@ -221,4 +307,5 @@ export const updateResurrectionStatus = async (
     is_resurrected: isResurrected,
     resurrection_note: sanitizeText(resurrectionNote || '', 1000)
   });
+  invalidateGraveCache(graveId);
 };

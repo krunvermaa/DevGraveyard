@@ -41,7 +41,7 @@ export const CookieNotice: React.FC = () => {
         </div>
         <button
           onClick={handleDismiss}
-          className="text-zinc-500 hover:text-zinc-200 transition-colors p-1 -mr-1 -mt-1 cursor-pointer"
+          className="text-zinc-500 hover:text-zinc-200 transition-colors p-1 -mr-1 -mt-1 rounded-xl cursor-pointer"
           aria-label="Dismiss notice"
         >
           <X className="w-4 h-4" />
@@ -61,7 +61,7 @@ export const CookieNotice: React.FC = () => {
         </Link>
         <button
           onClick={handleDismiss}
-          className="px-3.5 py-1.5 rounded-lg bg-[#c53030] hover:bg-[#b02727] text-white font-mono text-[11px] font-semibold transition-all cursor-pointer shadow-md"
+          className="px-3.5 py-1.5 rounded-xl bg-[#c53030] hover:bg-[#b02727] text-white font-mono text-[11px] font-semibold transition-all cursor-pointer shadow-md"
         >
           Accept & Enter
         </button>

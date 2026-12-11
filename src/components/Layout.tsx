@@ -4,7 +4,7 @@ import { Atmosphere } from './Atmosphere';
 import { CookieNotice } from './CookieNotice';
 import { useAuth } from '../contexts/AuthContext';
 import { trackPageView } from '../services/analyticsService';
-import { Menu, X, PlusCircle, MessageSquare, Trophy, Clock, User, Ghost, Home as HomeIcon, Search, KeyRound, ScrollText } from 'lucide-react';
+import { Menu, X, PlusCircle, MessageSquare, Trophy, Clock, User, Ghost, Home as HomeIcon, Search, KeyRound } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface LayoutProps {
@@ -38,12 +38,12 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
       <header className="sticky top-0 inset-x-0 z-[90] border-b border-border/40 bg-background/85 backdrop-blur-md">
         <div className="container mx-auto px-4 md:px-6 py-3.5 flex items-center justify-between gap-4">
           {/* Logo & Branding */}
-          <Link to={user ? "/home" : "/"} className="flex items-center gap-2.5 sm:gap-3 text-zinc-200 hover:text-white transition-colors group shrink-0">
-            <div className="p-1.5 sm:p-2 rounded-md bg-surface border border-border group-hover:border-[#c53030]/60 transition-colors duration-300">
+          <Link to={user ? "/home" : "/"} className="flex items-center gap-2.5 sm:gap-3 text-zinc-200 hover:text-white transition-colors group shrink-0 min-w-0">
+            <div className="p-1.5 sm:p-2 rounded-xl bg-surface border border-border group-hover:border-[#c53030]/60 transition-colors duration-300 shrink-0">
               <span className="text-xl sm:text-2xl leading-none opacity-90 group-hover:opacity-100" role="img" aria-label="grave">🪦</span>
             </div>
-            <div className="flex flex-col">
-              <span className="font-bold tracking-tight text-lg sm:text-xl md:text-2xl uppercase font-mono group-hover:text-[#ef4444] transition-colors duration-300 text-[#c53030]">Dev Graveyard</span>
+            <div className="flex flex-col min-w-0">
+              <span className="font-bold tracking-tight text-base sm:text-xl md:text-2xl uppercase font-mono group-hover:text-[#ef4444] transition-colors duration-300 text-[#c53030] whitespace-nowrap">Dev Graveyard</span>
               <span className="text-[9px] sm:text-[10px] text-zinc-400 font-mono tracking-widest uppercase">Est. 2026</span>
             </div>
           </Link>
@@ -53,7 +53,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
             <nav className="hidden md:flex items-center gap-1.5 lg:gap-2.5">
               <Link
                 to="/home"
-                className={`group flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1.5 rounded-lg border font-mono text-xs transition-all cursor-pointer ${
+                className={`group flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1.5 rounded-xl border font-mono text-xs whitespace-nowrap transition-all cursor-pointer ${
                   location.pathname === '/home' || location.pathname === '/'
                     ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                     : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
@@ -65,7 +65,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
               <Link
                 to="/cemetery"
-                className={`group flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1.5 rounded-lg border font-mono text-xs transition-all cursor-pointer ${
+                className={`group flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1.5 rounded-xl border font-mono text-xs whitespace-nowrap transition-all cursor-pointer ${
                   location.pathname === '/cemetery'
                     ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                     : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
@@ -76,20 +76,8 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               </Link>
 
               <Link
-                to="/scroll"
-                className={`group flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1.5 rounded-lg border font-mono text-xs transition-all cursor-pointer ${
-                  location.pathname === '/scroll'
-                    ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
-                    : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
-                }`}
-              >
-                <ScrollText className={`w-3.5 h-3.5 text-[#c53030] shrink-0 transition-all ${location.pathname === '/scroll' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : 'opacity-90 group-hover:opacity-100'}`} />
-                <span>SCROLL</span>
-              </Link>
-
-              <Link
                 to="/submit"
-                className={`group flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1.5 rounded-lg border font-mono text-xs transition-all cursor-pointer ${
+                className={`group flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1.5 rounded-xl border font-mono text-xs whitespace-nowrap transition-all cursor-pointer ${
                   location.pathname === '/submit'
                     ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                     : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
@@ -102,7 +90,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
               <Link
                 to="/confessions"
-                className={`group flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1.5 rounded-lg border font-mono text-xs transition-all cursor-pointer ${
+                className={`group flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1.5 rounded-xl border font-mono text-xs whitespace-nowrap transition-all cursor-pointer ${
                   location.pathname === '/confessions'
                     ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                     : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
@@ -114,7 +102,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
               <Link
                 to="/chats"
-                className={`group flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1.5 rounded-lg border font-mono text-xs transition-all cursor-pointer ${
+                className={`group flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1.5 rounded-xl border font-mono text-xs whitespace-nowrap transition-all cursor-pointer ${
                   location.pathname === '/chats'
                     ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                     : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
@@ -126,7 +114,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
               <Link
                 to="/leaderboard"
-                className={`group flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1.5 rounded-lg border font-mono text-xs transition-all cursor-pointer ${
+                className={`group flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1.5 rounded-xl border font-mono text-xs whitespace-nowrap transition-all cursor-pointer ${
                   location.pathname === '/leaderboard'
                     ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                     : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
@@ -138,7 +126,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
               <Link
                 to="/upcoming"
-                className={`group flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1.5 rounded-lg border font-mono text-xs transition-all cursor-pointer ${
+                className={`group flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1.5 rounded-xl border font-mono text-xs whitespace-nowrap transition-all cursor-pointer ${
                   location.pathname === '/upcoming'
                     ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                     : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
@@ -150,7 +138,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
               <Link
                 to="/profile"
-                className={`group flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1.5 rounded-lg border font-mono text-xs transition-all cursor-pointer ${
+                className={`group flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1.5 rounded-xl border font-mono text-xs whitespace-nowrap transition-all cursor-pointer ${
                   location.pathname === '/profile'
                     ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                     : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
@@ -164,7 +152,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
             <nav className="hidden md:flex items-center gap-2 lg:gap-2.5">
               <Link
                 to="/cemetery"
-                className={`group flex items-center gap-2 px-3 py-1.5 rounded-lg border font-mono text-xs transition-all cursor-pointer ${
+                className={`group flex items-center gap-2 px-3 py-1.5 rounded-xl border font-mono text-xs whitespace-nowrap transition-all cursor-pointer ${
                   location.pathname === '/cemetery'
                     ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                     : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
@@ -175,20 +163,8 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               </Link>
 
               <Link
-                to="/scroll"
-                className={`group flex items-center gap-2 px-3 py-1.5 rounded-lg border font-mono text-xs transition-all cursor-pointer ${
-                  location.pathname === '/scroll'
-                    ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
-                    : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
-                }`}
-              >
-                <ScrollText className="w-3.5 h-3.5 text-[#c53030] shrink-0" />
-                <span>SCROLL</span>
-              </Link>
-
-              <Link
                 to="/leaderboard"
-                className={`group flex items-center gap-2 px-3 py-1.5 rounded-lg border font-mono text-xs transition-all cursor-pointer ${
+                className={`group flex items-center gap-2 px-3 py-1.5 rounded-xl border font-mono text-xs whitespace-nowrap transition-all cursor-pointer ${
                   location.pathname === '/leaderboard'
                     ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                     : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
@@ -200,7 +176,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
               <Link
                 to="/confessions"
-                className={`group flex items-center gap-2 px-3 py-1.5 rounded-lg border font-mono text-xs transition-all cursor-pointer ${
+                className={`group flex items-center gap-2 px-3 py-1.5 rounded-xl border font-mono text-xs whitespace-nowrap transition-all cursor-pointer ${
                   location.pathname === '/confessions'
                     ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                     : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
@@ -211,8 +187,20 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               </Link>
 
               <Link
+                to="/upcoming"
+                className={`group flex items-center gap-2 px-3 py-1.5 rounded-xl border font-mono text-xs whitespace-nowrap transition-all cursor-pointer ${
+                  location.pathname === '/upcoming'
+                    ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
+                    : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5 text-[#c53030] shrink-0" />
+                <span>Upcoming</span>
+              </Link>
+
+              <Link
                 to="/login"
-                className="group flex items-center gap-2 px-3.5 py-1.5 rounded-lg font-mono text-xs uppercase tracking-wider bg-[#c53030] hover:bg-[#b02727] text-white border border-red-500/50 shadow-[0_0_15px_rgba(197,48,48,0.4)] hover:shadow-[0_0_22px_rgba(197,48,48,0.7)] transition-all cursor-pointer font-bold ml-1"
+                className="group flex items-center gap-2 px-3.5 py-1.5 rounded-xl font-mono text-xs uppercase tracking-wider whitespace-nowrap bg-[#c53030] hover:bg-[#b02727] text-white border border-red-500/50 shadow-[0_0_15px_rgba(197,48,48,0.4)] hover:shadow-[0_0_22px_rgba(197,48,48,0.7)] transition-all cursor-pointer font-bold ml-1"
               >
                 <KeyRound className="w-3.5 h-3.5 shrink-0 animate-pulse text-amber-200" />
                 <span>Enter Graveyard</span>
@@ -221,11 +209,11 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
           )}
 
           {/* Mobile Right Controls with 44px Touch Targets */}
-          <div className="flex md:hidden items-center gap-2">
+          <div className="flex md:hidden items-center gap-2 shrink-0">
             {user ? (
               <Link to="/submit" className="min-h-[44px] flex items-center">
                 <button 
-                  className="min-h-[38px] px-3 py-1.5 text-xs font-mono font-bold text-white bg-[#c53030] rounded-lg border border-red-500 hover:bg-red-700 transition-colors shadow-sm active:scale-95 flex items-center justify-center cursor-pointer"
+                  className="min-h-[38px] px-3 py-1.5 text-xs font-mono font-bold text-white bg-[#c53030] rounded-xl border border-red-500 hover:bg-red-700 transition-colors shadow-sm active:scale-95 flex items-center justify-center whitespace-nowrap cursor-pointer"
                   aria-label="Bury a project"
                 >
                   + BURY
@@ -234,17 +222,17 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
             ) : (
               <Link to="/login" className="min-h-[44px] flex items-center">
                 <button
-                  className="min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-bold text-white bg-[#c53030] rounded-lg border border-red-500 hover:bg-[#b02727] transition-all shadow-[0_0_10px_rgba(197,48,48,0.4)] cursor-pointer"
+                  className="min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-bold text-white bg-[#c53030] rounded-xl border border-red-500 hover:bg-[#b02727] transition-all shadow-[0_0_10px_rgba(197,48,48,0.4)] whitespace-nowrap cursor-pointer"
                   aria-label="Enter Graveyard"
                 >
-                  <KeyRound className="w-3 h-3 text-amber-200" />
+                  <KeyRound className="w-3 h-3 text-amber-200 shrink-0" />
                   <span>ENTER</span>
                 </button>
               </Link>
             )}
             <button 
               onClick={() => setMobileMenuOpen(prev => !prev)}
-              className="min-h-[44px] min-w-[44px] p-2 flex items-center justify-center text-zinc-300 hover:text-white bg-zinc-900 border border-zinc-700 hover:border-[#c53030]/60 rounded-lg transition-colors cursor-pointer"
+              className="min-h-[44px] min-w-[44px] p-2 flex items-center justify-center text-zinc-300 hover:text-white bg-zinc-900 border border-zinc-700 hover:border-[#c53030]/60 rounded-xl transition-colors cursor-pointer"
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5 text-red-400" /> : <Menu className="w-5 h-5" />}
@@ -267,115 +255,103 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                   <div className="grid grid-cols-2 gap-2 pb-2">
                     <Link
                       to="/home"
-                      className={`flex items-center gap-2 p-2.5 rounded-lg border font-mono text-xs transition-colors ${
+                      className={`flex items-center gap-2 p-2.5 rounded-xl border font-mono text-xs min-w-0 transition-colors ${
                         location.pathname === '/home' || location.pathname === '/'
                           ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                           : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
                       }`}
                     >
-                      <HomeIcon className={`w-4 h-4 text-[#c53030] ${location.pathname === '/home' || location.pathname === '/' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : ''}`} />
-                      <span>Home</span>
+                      <HomeIcon className={`w-4 h-4 text-[#c53030] shrink-0 ${location.pathname === '/home' || location.pathname === '/' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : ''}`} />
+                      <span className="truncate">Home</span>
                     </Link>
 
                     <Link
                       to="/cemetery"
-                      className={`flex items-center gap-2 p-2.5 rounded-lg border font-mono text-xs transition-colors ${
+                      className={`flex items-center gap-2 p-2.5 rounded-xl border font-mono text-xs min-w-0 transition-colors ${
                         location.pathname === '/cemetery'
                           ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                           : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
                       }`}
                     >
-                      <Search className={`w-4 h-4 text-[#c53030] ${location.pathname === '/cemetery' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : ''}`} />
-                      <span>Cemetery</span>
-                    </Link>
-
-                    <Link
-                      to="/scroll"
-                      className={`flex items-center gap-2 p-2.5 rounded-lg border font-mono text-xs transition-colors ${
-                        location.pathname === '/scroll'
-                          ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
-                          : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
-                      }`}
-                    >
-                      <ScrollText className={`w-4 h-4 text-[#c53030] ${location.pathname === '/scroll' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : ''}`} />
-                      <span>SCROLL</span>
+                      <Search className={`w-4 h-4 text-[#c53030] shrink-0 ${location.pathname === '/cemetery' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : ''}`} />
+                      <span className="truncate">Cemetery</span>
                     </Link>
 
                     <Link
                       to="/submit"
-                      className={`flex items-center gap-2 p-2.5 rounded-lg border font-mono text-xs transition-colors ${
+                      className={`flex items-center gap-2 p-2.5 rounded-xl border font-mono text-xs min-w-0 transition-colors ${
                         location.pathname === '/submit'
                           ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                           : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
                       }`}
                     >
-                      <PlusCircle className={`w-4 h-4 text-[#c53030] ${location.pathname === '/submit' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : ''}`} />
-                      <span>Bury Project</span>
+                      <PlusCircle className={`w-4 h-4 text-[#c53030] shrink-0 ${location.pathname === '/submit' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : ''}`} />
+                      <span className="truncate">Bury a Project</span>
                     </Link>
 
                     <Link
                       to="/confessions"
-                      className={`flex items-center gap-2 p-2.5 rounded-lg border font-mono text-xs transition-colors ${
+                      className={`flex items-center gap-2 p-2.5 rounded-xl border font-mono text-xs min-w-0 transition-colors ${
                         location.pathname === '/confessions'
                           ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                           : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
                       }`}
                     >
-                      <Ghost className={`w-4 h-4 text-[#c53030] ${location.pathname === '/confessions' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : ''}`} />
-                      <span>Confessions</span>
+                      <Ghost className={`w-4 h-4 text-[#c53030] shrink-0 ${location.pathname === '/confessions' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : ''}`} />
+                      <span className="truncate">Confessions</span>
                     </Link>
 
                     <Link
                       to="/chats"
-                      className={`flex items-center gap-2 p-2.5 rounded-lg border font-mono text-xs transition-colors ${
+                      className={`flex items-center gap-2 p-2.5 rounded-xl border font-mono text-xs min-w-0 transition-colors ${
                         location.pathname === '/chats'
                           ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                           : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
                       }`}
                     >
-                      <MessageSquare className={`w-4 h-4 text-[#c53030] ${location.pathname === '/chats' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : ''}`} />
-                      <span>Chats</span>
+                      <MessageSquare className={`w-4 h-4 text-[#c53030] shrink-0 ${location.pathname === '/chats' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : ''}`} />
+                      <span className="truncate">Chats</span>
                     </Link>
 
                     <Link
                       to="/leaderboard"
-                      className={`flex items-center gap-2 p-2.5 rounded-lg border font-mono text-xs transition-colors ${
+                      className={`flex items-center gap-2 p-2.5 rounded-xl border font-mono text-xs min-w-0 transition-colors ${
                         location.pathname === '/leaderboard'
                           ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                           : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
                       }`}
                     >
-                      <Trophy className={`w-4 h-4 text-[#c53030] ${location.pathname === '/leaderboard' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : ''}`} />
-                      <span>Pantheon</span>
+                      <Trophy className={`w-4 h-4 text-[#c53030] shrink-0 ${location.pathname === '/leaderboard' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : ''}`} />
+                      <span className="truncate">Pantheon</span>
                     </Link>
 
                     <Link
                       to="/upcoming"
-                      className={`flex items-center gap-2 p-2.5 rounded-lg border font-mono text-xs transition-colors ${
+                      className={`flex items-center gap-2 p-2.5 rounded-xl border font-mono text-xs min-w-0 transition-colors ${
                         location.pathname === '/upcoming'
                           ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                           : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
                       }`}
                     >
-                      <Clock className={`w-4 h-4 text-[#c53030] ${location.pathname === '/upcoming' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : ''}`} />
-                      <span>Upcoming</span>
+                      <Clock className={`w-4 h-4 text-[#c53030] shrink-0 ${location.pathname === '/upcoming' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : ''}`} />
+                      <span className="truncate">Upcoming</span>
                     </Link>
                   </div>
 
                   <div className="pt-2 border-t border-zinc-800/80">
                     <Link
                       to="/profile"
-                      className={`flex items-center justify-between p-3 rounded-lg border font-mono text-xs transition-colors ${
+                      className={`flex items-center justify-between gap-2 p-3 rounded-xl border font-mono text-xs min-w-0 transition-colors ${
                         location.pathname === '/profile'
                           ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                           : 'bg-zinc-900 border-zinc-700/80 text-zinc-200 hover:text-white hover:border-[#c53030]/60'
                       }`}
                     >
-                      <div className="flex items-center gap-2">
-                        <User className={`w-4 h-4 text-[#c53030] ${location.pathname === '/profile' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : ''}`} />
-                        <span className="uppercase font-semibold">@{userProfile?.username || 'PROFILE'}</span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <User className={`w-4 h-4 text-[#c53030] shrink-0 ${location.pathname === '/profile' ? 'drop-shadow-[0_0_8px_rgba(197,48,48,0.8)]' : ''}`} />
+                        <span className="uppercase font-semibold truncate">@{userProfile?.username || 'PROFILE'}</span>
                       </div>
-                      <span className="text-[10px] text-zinc-400 font-mono">View Crypt &rarr;</span>
+                      <span className="text-[10px] text-zinc-400 font-mono shrink-0">View Crypt &rarr;</span>
                     </Link>
                   </div>
                 </>
@@ -384,72 +360,60 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                   <div className="grid grid-cols-2 gap-2">
                     <Link
                       to="/cemetery"
-                      className={`flex items-center gap-2 p-2.5 rounded-lg border font-mono text-xs transition-colors ${
+                      className={`flex items-center gap-2 p-2.5 rounded-xl border font-mono text-xs min-w-0 transition-colors ${
                         location.pathname === '/cemetery'
                           ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                           : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
                       }`}
                     >
-                      <Search className="w-4 h-4 text-[#c53030]" />
-                      <span>Cemetery</span>
-                    </Link>
-
-                    <Link
-                      to="/scroll"
-                      className={`flex items-center gap-2 p-2.5 rounded-lg border font-mono text-xs transition-colors ${
-                        location.pathname === '/scroll'
-                          ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
-                          : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
-                      }`}
-                    >
-                      <ScrollText className="w-4 h-4 text-[#c53030]" />
-                      <span>SCROLL</span>
+                      <Search className="w-4 h-4 text-[#c53030] shrink-0" />
+                      <span className="truncate">Cemetery</span>
                     </Link>
 
                     <Link
                       to="/leaderboard"
-                      className={`flex items-center gap-2 p-2.5 rounded-lg border font-mono text-xs transition-colors ${
+                      className={`flex items-center gap-2 p-2.5 rounded-xl border font-mono text-xs min-w-0 transition-colors ${
                         location.pathname === '/leaderboard'
                           ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                           : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
                       }`}
                     >
-                      <Trophy className="w-4 h-4 text-[#c53030]" />
-                      <span>Pantheon</span>
+                      <Trophy className="w-4 h-4 text-[#c53030] shrink-0" />
+                      <span className="truncate">Pantheon</span>
                     </Link>
 
                     <Link
                       to="/confessions"
-                      className={`flex items-center gap-2 p-2.5 rounded-lg border font-mono text-xs transition-colors ${
+                      className={`flex items-center gap-2 p-2.5 rounded-xl border font-mono text-xs min-w-0 transition-colors ${
                         location.pathname === '/confessions'
                           ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                           : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
                       }`}
                     >
-                      <Ghost className="w-4 h-4 text-[#c53030]" />
-                      <span>Confessions</span>
+                      <Ghost className="w-4 h-4 text-[#c53030] shrink-0" />
+                      <span className="truncate">Confessions</span>
                     </Link>
 
                     <Link
                       to="/upcoming"
-                      className={`flex items-center gap-2 p-2.5 rounded-lg border font-mono text-xs transition-colors ${
+                      className={`flex items-center gap-2 p-2.5 rounded-xl border font-mono text-xs min-w-0 transition-colors ${
                         location.pathname === '/upcoming'
                           ? 'bg-[#c53030]/20 border-[#c53030] text-white font-bold'
                           : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:border-[#c53030]/60'
                       }`}
                     >
-                      <Clock className="w-4 h-4 text-[#c53030]" />
-                      <span>Upcoming</span>
+                      <Clock className="w-4 h-4 text-[#c53030] shrink-0" />
+                      <span className="truncate">Upcoming</span>
                     </Link>
                   </div>
 
                   <div className="pt-2 border-t border-zinc-800/80">
                     <Link
                       to="/login"
-                      className="flex items-center justify-center gap-2 p-3 rounded-lg border border-red-500/50 bg-[#c53030] hover:bg-[#b02727] text-white font-mono text-xs uppercase tracking-widest font-bold shadow-[0_0_15px_rgba(197,48,48,0.4)] transition-all cursor-pointer"
+                      className="flex items-center justify-center gap-2 p-3 rounded-xl border border-red-500/50 bg-[#c53030] hover:bg-[#b02727] text-white font-mono text-xs uppercase tracking-widest font-bold shadow-[0_0_15px_rgba(197,48,48,0.4)] transition-all cursor-pointer"
                     >
-                      <KeyRound className="w-4 h-4 text-amber-200" />
-                      <span>Enter Graveyard &amp; Sign In</span>
+                      <KeyRound className="w-4 h-4 text-amber-200 shrink-0" />
+                      <span className="truncate">Enter Graveyard &amp; Sign In</span>
                     </Link>
                   </div>
                 </div>
@@ -472,54 +436,14 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
       {!isScrollPage && (
         <>
-          <footer className="relative border-t border-border/40 bg-background py-10 sm:py-12 mt-auto">
-            <div className="container mx-auto px-6 flex flex-col items-center justify-center space-y-6">
-              {/* Navigation Links */}
-              <div className="flex flex-wrap items-center justify-center gap-x-5 sm:gap-x-8 gap-y-2.5 text-xs font-mono text-zinc-400">
-                <Link to="/cemetery" className="hover:text-[#c53030] transition-colors">
-                  Cemetery
-                </Link>
-                <span className="text-zinc-700 hidden sm:inline">•</span>
-                <Link to="/scroll" className="hover:text-[#c53030] transition-colors">
-                  SCROLL
-                </Link>
-                <span className="text-zinc-700 hidden sm:inline">•</span>
-                <Link to="/leaderboard" className="hover:text-[#c53030] transition-colors">
-                  Pantheon
-                </Link>
-                <span className="text-zinc-700 hidden sm:inline">•</span>
-                <Link to="/confessions" className="hover:text-[#c53030] transition-colors">
-                  Confessions
-                </Link>
-                <span className="text-zinc-700 hidden sm:inline">•</span>
-                <Link to="/privacy" className="hover:text-[#c53030] transition-colors">
-                  Privacy Policy
-                </Link>
-                <span className="text-zinc-700 hidden sm:inline">•</span>
-                <Link to="/terms" className="hover:text-[#c53030] transition-colors">
-                  Terms of Service
-                </Link>
-                <span className="text-zinc-700 hidden sm:inline">•</span>
-                <a 
-                  href="https://github.com/krunvermaa/DevGraveyard" 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="hover:text-white transition-colors inline-flex items-center gap-1"
-                >
-                  <span>GitHub</span>
-                  <span className="text-[10px] text-zinc-600">↗</span>
-                </a>
-              </div>
-
-              <div className="w-12 h-px bg-zinc-800" />
-
-              <p className="text-zinc-300 text-sm font-serif italic text-center max-w-sm">
-                "Not every project survives.<br />Some still teach."
-              </p>
-
-              <p className="text-zinc-500 text-[11px] font-mono uppercase tracking-widest">
-                Requiescat in Pace
-              </p>
+          <footer className="relative border-t border-border/40 bg-background py-6 sm:py-8 mt-auto">
+            <div className="container mx-auto px-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-xs font-mono text-zinc-400">
+              <Link to="/terms" className="hover:text-[#c53030] transition-colors">
+                Terms of Service
+              </Link>
+              <Link to="/privacy" className="hover:text-[#c53030] transition-colors">
+                Privacy Policy
+              </Link>
             </div>
           </footer>
 

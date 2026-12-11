@@ -178,7 +178,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ onClose }) => {
             </h2>
             <button 
               onClick={onClose}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-zinc-400 hover:text-white transition-colors rounded-full hover:bg-white/10 p-2 border border-transparent hover:border-zinc-700/60 cursor-pointer"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-zinc-400 hover:text-white transition-colors rounded-xl hover:bg-white/10 p-2 border border-transparent hover:border-zinc-700/60 cursor-pointer"
               aria-label="Close settings"
             >
               <X className="w-5 h-5" />
@@ -188,13 +188,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ onClose }) => {
           <div className="space-y-6">
             <div className="space-y-2 pb-4 border-b border-zinc-800/50">
               <h3 className="text-sm font-mono uppercase tracking-widest text-zinc-500 mb-4">Personal Details</h3>
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-zinc-400 font-mono">Email / Login</span>
-                <span className="text-zinc-200 font-mono">{loginEmail}</span>
+              <div className="flex justify-between items-center gap-3 text-sm">
+                <span className="text-zinc-400 font-mono shrink-0">Email / Login</span>
+                <span className="text-zinc-200 font-mono truncate min-w-0 text-right">{loginEmail}</span>
               </div>
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-zinc-400 font-mono">Current Username</span>
-                <span className="text-zinc-200 font-mono">@{userProfile?.username || 'Unknown'}</span>
+              <div className="flex justify-between items-center gap-3 text-sm">
+                <span className="text-zinc-400 font-mono shrink-0">Current Username</span>
+                <span className="text-zinc-200 font-mono truncate min-w-0 text-right">@{userProfile?.username || 'Unknown'}</span>
               </div>
               <div className="flex justify-between items-center text-sm">
                 <span className="text-zinc-400 font-mono">Account Created</span>

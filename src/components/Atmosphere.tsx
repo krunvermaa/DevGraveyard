@@ -23,8 +23,8 @@ export const Atmosphere: React.FC = () => {
     const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
-    let animationFrameId: number;
-    let isTabVisible = true;
+    let animationFrameId = 0;
+    let isTabVisible = document.visibilityState === 'visible';
     let width = 0;
     let height = 0;
     let particles: Particle[] = [];
@@ -32,9 +32,10 @@ export const Atmosphere: React.FC = () => {
     // Check device capabilities
     const isMobile = typeof window !== 'undefined' && (window.innerWidth < 768 || ('maxTouchPoints' in navigator && navigator.maxTouchPoints > 0));
     const prefersReducedMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    
-    // Mobile: 12-14 particles for performance and battery conservation; Desktop: 30 particles
-    const particleCount = prefersReducedMotion ? 0 : (isMobile ? 14 : 30);
+    if (prefersReducedMotion) return;
+
+    // Mobile: 14 particles for performance and battery conservation; Desktop: 30 particles
+    const particleCount = isMobile ? 14 : 30;
     const dpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 2);
 
     const initParticles = () => {
@@ -74,7 +75,7 @@ export const Atmosphere: React.FC = () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       // Re-initialize particles within new boundaries if array is empty
-      if (particles.length === 0 && !prefersReducedMotion) {
+      if (particles.length === 0) {
         initParticles();
       }
     };
@@ -85,8 +86,10 @@ export const Atmosphere: React.FC = () => {
     // Render loop
     let lastTime = performance.now();
     const render = (now: number) => {
-      animationFrameId = requestAnimationFrame(render);
-      if (!isTabVisible || prefersReducedMotion) return;
+      if (!isTabVisible) {
+        animationFrameId = 0;
+        return;
+      }
 
       const delta = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
@@ -113,23 +116,40 @@ export const Atmosphere: React.FC = () => {
         if (p.x < -10) p.x = width + 10;
         else if (p.x > width + 10) p.x = -10;
 
-        // Draw particle with gentle glow
+        const clampedAlpha = Math.max(0.05, Math.min(1, p.alpha));
+
+        // Soft outer halo (avoids expensive per-frame shadowBlur)
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius * 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = `${p.color}${(clampedAlpha * 0.22).toFixed(3)})`;
+        ctx.fill();
+
+        // Particle core
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `${p.color}${Math.max(0.05, Math.min(1, p.alpha))})`;
-        ctx.shadowColor = p.color + '0.6)';
-        ctx.shadowBlur = isMobile ? 3 : 6;
+        ctx.fillStyle = `${p.color}${clampedAlpha.toFixed(3)})`;
         ctx.fill();
       }
+
+      animationFrameId = requestAnimationFrame(render);
     };
 
-    animationFrameId = requestAnimationFrame(render);
+    if (isTabVisible) {
+      animationFrameId = requestAnimationFrame(render);
+    }
 
     const handleVisibilityChange = () => {
       isTabVisible = document.visibilityState === 'visible';
+      if (isTabVisible && !animationFrameId) {
+        lastTime = performance.now();
+        animationFrameId = requestAnimationFrame(render);
+      } else if (!isTabVisible && animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = 0;
+      }
     };
 
-    let resizeTimeout: any = null;
+    let resizeTimeout: ReturnType<typeof setTimeout> | null = null;
     const onResizeThrottled = () => {
       if (resizeTimeout) clearTimeout(resizeTimeout);
       resizeTimeout = setTimeout(() => {
@@ -141,7 +161,7 @@ export const Atmosphere: React.FC = () => {
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
       window.removeEventListener('resize', onResizeThrottled);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (resizeTimeout) clearTimeout(resizeTimeout);
@@ -150,6 +170,7 @@ export const Atmosphere: React.FC = () => {
 
   return (
     <div 
+      aria-hidden="true"
       className="fixed inset-0 pointer-events-none z-0 overflow-hidden" 
       style={{ contain: 'strict' }}
     >
@@ -162,13 +183,12 @@ export const Atmosphere: React.FC = () => {
       {[...Array(2)].map((_, i) => (
         <div
           key={`mist-${i}`}
-          className="absolute bottom-[-20%] w-[50vw] h-[35vh] bg-zinc-800/10 rounded-[100%] blur-[25px] animate-mist-rise pointer-events-none"
+          className="absolute bottom-[-20%] w-[50vw] h-[35vh] bg-zinc-800/10 rounded-[100%] blur-[25px] animate-mist-rise will-change-transform pointer-events-none"
           style={{
             left: i === 0 ? '10%' : '55%',
             animationDelay: `${i * 10}s`,
             animationDuration: `${32 + i * 14}s`,
             contain: 'strict',
-            willChange: 'transform, opacity'
           }}
         />
       ))}

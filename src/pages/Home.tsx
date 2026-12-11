@@ -102,28 +102,28 @@ export const Home: React.FC = () => {
           className="relative z-10 flex flex-wrap items-center justify-center gap-3.5 pt-2"
         >
           <Link to="/cemetery">
-            <Button className="h-10 px-6 text-xs sm:text-sm font-mono uppercase tracking-widest border border-[#c53030] bg-[#c53030] text-white hover:bg-[#b02727] hover:border-[#b02727] shadow-[0_0_20px_rgba(197,48,48,0.35)] hover:shadow-[0_0_30px_rgba(197,48,48,0.6)] transition-all cursor-pointer rounded-sm flex items-center gap-2">
+            <Button className="h-10 px-6 text-xs sm:text-sm font-mono uppercase tracking-widest border border-[#c53030] bg-[#c53030] text-white hover:bg-[#b02727] hover:border-[#b02727] shadow-[0_0_20px_rgba(197,48,48,0.35)] hover:shadow-[0_0_30px_rgba(197,48,48,0.6)] transition-all cursor-pointer rounded-xl flex items-center gap-2">
               <Search className="w-3.5 h-3.5" />
               <span>Explore Cemetery</span>
             </Button>
           </Link>
 
           <Link to="/submit">
-            <Button variant="secondary" className="h-10 px-6 text-xs sm:text-sm font-mono uppercase tracking-widest border border-zinc-700 bg-surface/80 text-zinc-200 hover:text-white hover:bg-zinc-800 hover:border-[#c53030]/60 transition-all cursor-pointer rounded-sm flex items-center gap-2">
+            <Button variant="secondary" className="h-10 px-6 text-xs sm:text-sm font-mono uppercase tracking-widest border border-zinc-700 bg-surface/80 text-zinc-200 hover:text-white hover:bg-zinc-800 hover:border-[#c53030]/60 transition-all cursor-pointer rounded-xl flex items-center gap-2">
               <PlusCircle className="w-3.5 h-3.5 text-[#c53030]" />
               <span>Bury a Project</span>
             </Button>
           </Link>
 
           <Link to="/confessions">
-            <Button variant="secondary" className="h-10 px-5 text-xs sm:text-sm font-mono uppercase tracking-widest border border-zinc-800 bg-black/40 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 transition-all cursor-pointer rounded-sm flex items-center gap-2">
+            <Button variant="secondary" className="h-10 px-5 text-xs sm:text-sm font-mono uppercase tracking-widest border border-zinc-800 bg-black/40 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 transition-all cursor-pointer rounded-xl flex items-center gap-2">
               <Ghost className="w-3.5 h-3.5 text-[#c53030]" />
               <span>Confessions</span>
             </Button>
           </Link>
 
           <Link to="/leaderboard">
-            <Button variant="secondary" className="h-10 px-5 text-xs sm:text-sm font-mono uppercase tracking-widest border border-zinc-800 bg-black/40 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 transition-all cursor-pointer rounded-sm flex items-center gap-2">
+            <Button variant="secondary" className="h-10 px-5 text-xs sm:text-sm font-mono uppercase tracking-widest border border-zinc-800 bg-black/40 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 transition-all cursor-pointer rounded-xl flex items-center gap-2">
               <Trophy className="w-3.5 h-3.5 text-[#c53030]" />
               <span>Pantheon</span>
             </Button>
@@ -374,7 +374,7 @@ export const Home: React.FC = () => {
 
         <div className="mt-10 text-center">
           <Link to="/submit">
-            <Button className="h-10 px-8 text-xs font-mono uppercase tracking-widest border border-[#c53030] bg-[#c53030]/20 text-white hover:bg-[#c53030] transition-all rounded-sm">
+            <Button className="h-10 px-8 text-xs font-mono uppercase tracking-widest border border-[#c53030] bg-[#c53030]/20 text-white hover:bg-[#c53030] transition-all rounded-xl">
               Begin the Burial Ceremony
             </Button>
           </Link>
@@ -459,12 +459,12 @@ export const Home: React.FC = () => {
 
         <div className="relative z-10 flex flex-wrap items-center justify-center gap-4 pt-2">
           <Link to="/submit">
-            <Button className="h-11 px-8 text-xs font-mono uppercase tracking-widest border border-[#c53030] bg-[#c53030] text-white hover:bg-[#b02727] transition-all shadow-[0_0_25px_rgba(197,48,48,0.4)] rounded-sm">
+            <Button className="h-11 px-8 text-xs font-mono uppercase tracking-widest border border-[#c53030] bg-[#c53030] text-white hover:bg-[#b02727] transition-all shadow-[0_0_25px_rgba(197,48,48,0.4)] rounded-xl">
               Inscribe Your First Grave
             </Button>
           </Link>
           <Link to="/cemetery">
-            <Button variant="secondary" className="h-11 px-8 text-xs font-mono uppercase tracking-widest border border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:border-[#c53030]/60 transition-all rounded-sm">
+            <Button variant="secondary" className="h-11 px-8 text-xs font-mono uppercase tracking-widest border border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:border-[#c53030]/60 transition-all rounded-xl">
               Explore The Cemetery
             </Button>
           </Link>

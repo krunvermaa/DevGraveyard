@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, ArrowLeft, HeartHandshake, AlertOctagon, Scale } from 'lucide-react';
+import { FileText, ArrowLeft, HeartHandshake, AlertOctagon, Scale, ShieldAlert, History } from 'lucide-react';
 
 export const TermsOfService: React.FC = () => {
   return (
@@ -30,7 +30,7 @@ export const TermsOfService: React.FC = () => {
 
       <section className="space-y-4">
         <h2 className="font-mono text-lg font-semibold text-white flex items-center gap-2">
-          <Scale className="w-4 h-4 text-[#c53030]" />
+          <Scale className="w-4 h-4 text-[#c53030] shrink-0" />
           1. Acceptance of Cemetery Terms
         </h2>
         <p className="font-sans text-sm text-zinc-400 leading-relaxed">
@@ -40,7 +40,7 @@ export const TermsOfService: React.FC = () => {
 
       <section className="space-y-4">
         <h2 className="font-mono text-lg font-semibold text-white flex items-center gap-2">
-          <HeartHandshake className="w-4 h-4 text-[#c53030]" />
+          <HeartHandshake className="w-4 h-4 text-[#c53030] shrink-0" />
           2. The Cemetery Etiquette
         </h2>
         <p className="font-sans text-sm text-zinc-400 leading-relaxed">
@@ -55,7 +55,7 @@ export const TermsOfService: React.FC = () => {
 
       <section className="space-y-4">
         <h2 className="font-mono text-lg font-semibold text-white flex items-center gap-2">
-          <AlertOctagon className="w-4 h-4 text-[#c53030]" />
+          <AlertOctagon className="w-4 h-4 text-[#c53030] shrink-0" />
           3. User Content & Intellectual Property
         </h2>
         <p className="font-sans text-sm text-zinc-400 leading-relaxed">
@@ -64,7 +64,8 @@ export const TermsOfService: React.FC = () => {
       </section>
 
       <section className="space-y-4">
-        <h2 className="font-mono text-lg font-semibold text-white">
+        <h2 className="font-mono text-lg font-semibold text-white flex items-center gap-2">
+          <ShieldAlert className="w-4 h-4 text-[#c53030] shrink-0" />
           4. Disclaimer of Warranties
         </h2>
         <p className="font-sans text-sm text-zinc-400 leading-relaxed">
@@ -73,7 +74,8 @@ export const TermsOfService: React.FC = () => {
       </section>
 
       <section className="space-y-4 border-t border-zinc-800 pt-6">
-        <h2 className="font-mono text-lg font-semibold text-white">
+        <h2 className="font-mono text-lg font-semibold text-white flex items-center gap-2">
+          <History className="w-4 h-4 text-[#c53030] shrink-0" />
           5. Modifications to Terms
         </h2>
         <p className="font-sans text-sm text-zinc-400 leading-relaxed">

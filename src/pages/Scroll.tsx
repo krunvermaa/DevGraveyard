@@ -289,7 +289,7 @@ export const Scroll: React.FC = () => {
           type="button"
           onClick={handleBack}
           aria-label="Go back"
-          className="fixed top-4 left-4 z-40 w-10 h-10 rounded-full bg-zinc-950/85 border border-zinc-800 text-zinc-200 hover:text-white hover:border-[#c53030]/60 flex items-center justify-center backdrop-blur-md transition-colors cursor-pointer"
+          className="fixed top-4 left-4 z-40 w-10 h-10 rounded-xl bg-zinc-950/85 border border-zinc-800 text-zinc-200 hover:text-white hover:border-[#c53030]/60 flex items-center justify-center backdrop-blur-md transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -305,7 +305,7 @@ export const Scroll: React.FC = () => {
           type="button"
           onClick={handleBack}
           aria-label="Go back"
-          className="fixed top-4 left-4 z-40 w-10 h-10 rounded-full bg-zinc-950/85 border border-zinc-800 text-zinc-200 hover:text-white hover:border-[#c53030]/60 flex items-center justify-center backdrop-blur-md transition-colors cursor-pointer"
+          className="fixed top-4 left-4 z-40 w-10 h-10 rounded-xl bg-zinc-950/85 border border-zinc-800 text-zinc-200 hover:text-white hover:border-[#c53030]/60 flex items-center justify-center backdrop-blur-md transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -345,7 +345,7 @@ export const Scroll: React.FC = () => {
         type="button"
         onClick={handleBack}
         aria-label="Back to previous page"
-        className="fixed top-4 left-4 z-40 w-10 h-10 rounded-full bg-zinc-950/85 border border-zinc-800 text-zinc-200 hover:text-white hover:border-[#c53030]/60 flex items-center justify-center backdrop-blur-md shadow-lg transition-colors cursor-pointer"
+        className="fixed top-4 left-4 z-40 w-10 h-10 rounded-xl bg-zinc-950/85 border border-zinc-800 text-zinc-200 hover:text-white hover:border-[#c53030]/60 flex items-center justify-center backdrop-blur-md shadow-lg transition-colors cursor-pointer"
       >
         <ArrowLeft className="w-5 h-5" />
       </button>
@@ -433,15 +433,15 @@ export const Scroll: React.FC = () => {
                 </div>
 
                 {/* Main Memorial Content */}
-                <div className="flex-1 flex flex-col justify-center gap-4 my-4 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#c53030]/15 border border-[#c53030]/40 text-[#f87171] text-[11px] font-mono uppercase tracking-widest">
-                      <Skull className="w-3 h-3" />
-                      {grave.cause_of_death}
+                <div className="flex-1 flex flex-col justify-center gap-4 my-4 min-w-0 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#c53030]/15 border border-[#c53030]/40 text-[#f87171] text-[11px] font-mono uppercase tracking-widest max-w-full truncate">
+                      <Skull className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{grave.cause_of_death}</span>
                     </span>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-zinc-400 text-[11px] font-mono">
-                      <Clock className="w-3 h-3 text-zinc-500" />
-                      Lived: {grave.lived_for}
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-zinc-400 text-[11px] font-mono max-w-full truncate">
+                      <Clock className="w-3 h-3 text-zinc-500 shrink-0" />
+                      <span className="truncate">Lived: {grave.lived_for}</span>
                     </span>
                   </div>
 
@@ -449,21 +449,21 @@ export const Scroll: React.FC = () => {
                     {grave.project_name}
                   </h2>
 
-                  <div className="border-l-2 border-[#c53030]/60 pl-4 py-1.5 bg-zinc-950/50 rounded-r-lg">
+                  <div className="border-l-2 border-[#c53030]/60 pl-4 py-1.5 bg-zinc-950/50 rounded-r-lg min-w-0">
                     <span className="block text-[10px] font-mono uppercase tracking-widest text-zinc-500 mb-1">
                       Post-Mortem &amp; Lesson Learned
                     </span>
-                    <p className="font-serif italic text-zinc-200 text-sm sm:text-base leading-relaxed line-clamp-6">
+                    <p className="font-serif italic text-zinc-200 text-sm sm:text-base leading-relaxed line-clamp-6 break-words">
                       &ldquo;{grave.lesson_learned}&rdquo;
                     </p>
                   </div>
 
                   {techItems.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       {techItems.slice(0, 6).map((tech, idx) => (
                         <span
                           key={idx}
-                          className="px-2.5 py-0.5 bg-zinc-900/90 border border-zinc-800 rounded-md text-[11px] font-mono text-zinc-300"
+                          className="px-2.5 py-0.5 bg-zinc-900/90 border border-zinc-800 rounded-md text-[11px] font-mono text-zinc-300 max-w-full truncate"
                         >
                           {tech}
                         </span>
@@ -504,7 +504,7 @@ export const Scroll: React.FC = () => {
               </div>
 
               {/* Right-Side Action Rail (ONLY 4 buttons: RIP, EULOGIES, SHARE, OPEN) */}
-              <div className="absolute right-3 sm:right-6 bottom-8 z-20 flex flex-col items-center gap-4">
+              <div className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-4">
                 {/* 1. RIP */}
                 <button
                   type="button"
@@ -513,7 +513,7 @@ export const Scroll: React.FC = () => {
                   title={hasPressedF ? 'Undo RIP' : 'Pay Respects (RIP)'}
                 >
                   <div
-                    className={`w-11 h-11 rounded-full flex items-center justify-center border transition-colors ${
+                    className={`w-11 h-11 rounded-xl flex items-center justify-center border transition-colors ${
                       hasPressedF
                         ? 'bg-[#c53030]/25 border-[#c53030] text-red-400 shadow-[0_0_16px_rgba(197,48,48,0.4)]'
                         : 'bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-[#c53030]/60 group-hover/btn:text-white'
@@ -521,7 +521,7 @@ export const Scroll: React.FC = () => {
                   >
                     <Flame className={`w-5 h-5 ${hasPressedF ? 'fill-current' : ''}`} />
                   </div>
-                  <span className="text-[10px] font-mono text-zinc-300 uppercase tracking-wider">
+                  <span className="text-[10px] font-mono text-zinc-300 uppercase tracking-wider whitespace-nowrap text-center">
                     RIP · {respectsCount}
                   </span>
                 </button>
@@ -533,10 +533,10 @@ export const Scroll: React.FC = () => {
                   className="group/btn flex flex-col items-center gap-1 cursor-pointer focus:outline-none"
                   title="View & Post Eulogies"
                 >
-                  <div className="w-11 h-11 rounded-full flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-[#c53030]/60 group-hover/btn:text-white transition-colors">
+                  <div className="w-11 h-11 rounded-xl flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-[#c53030]/60 group-hover/btn:text-white transition-colors">
                     <MessageSquare className="w-5 h-5" />
                   </div>
-                  <span className="text-[10px] font-mono text-zinc-300 uppercase tracking-wider">
+                  <span className="text-[10px] font-mono text-zinc-300 uppercase tracking-wider whitespace-nowrap text-center">
                     Eulogies · {eulogiesCount}
                   </span>
                 </button>
@@ -548,10 +548,10 @@ export const Scroll: React.FC = () => {
                   className="group/btn flex flex-col items-center gap-1 cursor-pointer focus:outline-none"
                   title="Share Grave"
                 >
-                  <div className="w-11 h-11 rounded-full flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-[#c53030]/60 group-hover/btn:text-white transition-colors">
+                  <div className="w-11 h-11 rounded-xl flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-[#c53030]/60 group-hover/btn:text-white transition-colors">
                     <Share2 className="w-5 h-5" />
                   </div>
-                  <span className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider">
+                  <span className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider whitespace-nowrap text-center">
                     Share
                   </span>
                 </button>
@@ -559,14 +559,14 @@ export const Scroll: React.FC = () => {
                 {/* 4. OPEN */}
                 <button
                   type="button"
-                  onClick={() => navigate(`/grave/${grave.id}`)}
+                  onClick={() => navigate(`/grave/${grave.id}`, { state: { from: '/scroll' } })}
                   className="group/btn flex flex-col items-center gap-1 cursor-pointer focus:outline-none"
                   title="Open Full Grave"
                 >
-                  <div className="w-11 h-11 rounded-full flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-zinc-600 group-hover/btn:text-white transition-colors">
+                  <div className="w-11 h-11 rounded-xl flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-zinc-600 group-hover/btn:text-white transition-colors">
                     <ExternalLink className="w-5 h-5" />
                   </div>
-                  <span className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider">
+                  <span className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider whitespace-nowrap text-center">
                     Open
                   </span>
                 </button>
@@ -599,7 +599,7 @@ export const Scroll: React.FC = () => {
                 type="button"
                 onClick={() => setEulogiesGrave(null)}
                 aria-label="Close eulogies"
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-900 transition-colors cursor-pointer"
+                className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-900 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -687,7 +687,7 @@ export const Scroll: React.FC = () => {
                 type="button"
                 onClick={() => setShareSheetGrave(null)}
                 aria-label="Close share sheet"
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-900 transition-colors cursor-pointer"
+                className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-900 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

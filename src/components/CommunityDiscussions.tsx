@@ -310,14 +310,14 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDelete(comment.id)}
-                    className="px-2 py-0.5 rounded bg-red-600 hover:bg-red-700 text-white text-[10px] font-mono uppercase cursor-pointer transition-colors"
+                    className="px-2 py-0.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[10px] font-mono uppercase cursor-pointer transition-colors"
                   >
                     Delete
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteId(null)}
-                    className="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[10px] font-mono uppercase cursor-pointer transition-colors"
+                    className="px-2 py-0.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[10px] font-mono uppercase cursor-pointer transition-colors"
                   >
                     Cancel
                   </button>
@@ -326,7 +326,7 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteId(comment.id)}
-                  className="p-1 text-zinc-500 hover:text-red-400 hover:bg-white/5 rounded-lg transition-colors cursor-pointer"
+                  className="p-1 text-zinc-500 hover:text-red-400 hover:bg-white/5 rounded-xl transition-colors cursor-pointer"
                   title="Delete comment"
                   aria-label="Delete comment"
                 >
@@ -347,7 +347,7 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
           <button
             type="button"
             onClick={() => handleToggleHelpful(comment)}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-mono transition-colors cursor-pointer ${
               isHelpful
                 ? 'bg-[#c53030]/20 text-red-300 border border-[#c53030]/40'
                 : 'bg-zinc-950/60 text-zinc-400 border border-zinc-800 hover:text-zinc-200 hover:border-zinc-700'
@@ -379,7 +379,7 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
                   setReplyText('');
                 }
               }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-mono text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 transition-colors cursor-pointer"
             >
               <Reply className="w-3 h-3" />
               <span>Reply</span>
@@ -427,14 +427,14 @@ export const CommunityDiscussions: React.FC<CommunityDiscussionsProps> = ({
                     setReplyingToId(null);
                     setReplyText('');
                   }}
-                  className="px-3 py-1.5 rounded-lg text-xs font-mono text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl text-xs font-mono text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!replyText.trim() || postingReply}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#c53030] hover:bg-red-700 text-white text-xs font-mono transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#c53030] hover:bg-red-700 text-white text-xs font-mono transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {postingReply ? (
                     <Loader2 className="w-3 h-3 animate-spin" />

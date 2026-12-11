@@ -28,7 +28,8 @@
     "preview": "vite preview",
     "firebase:bind": "node scripts/bind-firebase.mjs",
     "firebase:status": "node scripts/bind-firebase.mjs --status",
-    "firebase:deploy-rules": "npx firebase-tools deploy --only firestore:rules"
+    "firebase:deploy-rules": "npx firebase-tools deploy --only firestore:rules",
+    "security:check": "node scripts/security-check.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",

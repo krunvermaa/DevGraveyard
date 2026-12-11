@@ -5,7 +5,8 @@ import html2canvas from 'html2canvas';
 import { QRCodeCanvas } from 'qrcode.react';
 import { calculateGraveScore } from '../services/graveScoreService';
 import { trackCardShared } from '../services/analyticsService';
-import { Copy, Check, Download, X, Loader2, Sparkles, Image as ImageIcon, Link2, Share2, ExternalLink } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { Copy, Check, Download, X, Loader2, Sparkles, Image as ImageIcon, Link2, Share2 } from 'lucide-react';
 
 interface ShareCardModalProps {
   grave: Grave;
@@ -85,8 +86,11 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   }, []);
 
   const exportCardRef = useRef<HTMLDivElement>(null);
+  const { user } = useAuth();
   const currentTheme = THEMES[theme];
   const score = calculateGraveScore(grave);
+
+  const isOwner = Boolean(user?.uid && grave.user_id && user.uid === grave.user_id);
 
   const qrUrl = typeof window !== 'undefined' 
     ? `${window.location.origin}/#/grave/${grave.id}`
@@ -99,6 +103,30 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   const techStackList = grave.tech_stack 
     ? grave.tech_stack.split(',').map(s => s.trim()).filter(Boolean)
     : [];
+
+  const baseShareLead = isOwner
+    ? `I have buried "${grave.project_name}" in the DevGraveyard Cemetery. Cause of death: ${grave.cause_of_death}.`
+    : `I found "${grave.project_name}" in the DevGraveyard Cemetery. Cause of death: ${grave.cause_of_death}.`;
+
+  const copyTextToClipboard = async (text: string): Promise<boolean> => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return true;
+    } catch {
+      return false;
+    }
+  };
 
   // Adaptive font sizing for title so it NEVER clips or cuts off
   const titleLength = grave.project_name.length;
@@ -129,7 +157,8 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
         backgroundColor: currentTheme.bgHex,
         useCORS: true,
         logging: false,
-        allowTaint: true,
+        scrollX: 0,
+        scrollY: 0,
       });
 
       return new Promise<Blob | null>((resolve) => {
@@ -227,7 +256,10 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
     const lessonExcerpt = grave.lesson_learned.length > 100
       ? `${grave.lesson_learned.slice(0, 100)}...`
       : grave.lesson_learned;
-    const xText = `I laid "${grave.project_name}" to rest in @devgraveyard_og 🪦\n\nCause of death: ${grave.cause_of_death}\n"${lessonExcerpt}"\n\nPay your respects:`;
+    const xLead = isOwner
+      ? `I have buried "${grave.project_name}" in the @devgraveyard_og Cemetery 🪦`
+      : `I found "${grave.project_name}" in the @devgraveyard_og Cemetery 🪦`;
+    const xText = `${xLead}\n\nCause of death: ${grave.cause_of_death}\n"${lessonExcerpt}"\n\nPay your respects:`;
 
     setIsExporting(true);
     try {
@@ -271,10 +303,18 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   };
 
   const handleShareLinkedIn = async () => {
-    const linkedInText = `🪦 "${grave.project_name}" has been laid to rest in the DevGraveyard Cemetery.\n\nCause of Death: ${grave.cause_of_death}\nLesson Learned: "${grave.lesson_learned}"\n\nRead the full post-mortem & pay your respects: ${qrUrl}`;
+    const linkedInShareText = `${baseShareLead}\n\nLesson Learned: "${grave.lesson_learned}"`;
+    const fullLinkedInText = `${linkedInShareText}\n\n${qrUrl}`;
 
     setIsExporting(true);
     try {
+      // Mobile LinkedIn often drops `text` when sharing image files via navigator.share;
+      // copy the full dynamic text + URL to clipboard beforehand so the user can paste it.
+      const copiedText = await copyTextToClipboard(fullLinkedInText);
+      if (copiedText) {
+        showTemporaryStatus('Share text copied to clipboard — paste it if LinkedIn does not pre-fill it.');
+      }
+
       const imageAsset = await generateMemorialImageFile();
       if (
         imageAsset &&
@@ -287,7 +327,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
           await navigator.share({
             files: [imageAsset.file],
             title: `${grave.project_name} | DevGraveyard Memorial`,
-            text: linkedInText,
+            text: fullLinkedInText,
             url: qrUrl,
           });
           trackCardShared('linkedin', { grave_id: grave.id, format, theme });
@@ -298,15 +338,15 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
       }
 
       if (imageAsset) {
-        const copied = await triggerDownloadAndClipboard(imageAsset.blob, imageAsset.filename);
+        const copiedImg = await triggerDownloadAndClipboard(imageAsset.blob, imageAsset.filename);
         showTemporaryStatus(
-          copied
-            ? 'Memorial card PNG downloaded & copied — attach it to your LinkedIn post.'
-            : 'Memorial card PNG downloaded — attach it to your LinkedIn post.'
+          copiedImg
+            ? 'Memorial card PNG downloaded & copied (and post text copied to clipboard) — attach it to your LinkedIn post.'
+            : 'Memorial card PNG downloaded & post text copied to clipboard — attach the image to your LinkedIn post.'
         );
       }
 
-      const shareUrl = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(linkedInText)}`;
+      const shareUrl = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(fullLinkedInText)}`;
       window.open(shareUrl, '_blank', 'noopener,noreferrer,width=600,height=650');
       trackCardShared('linkedin', { grave_id: grave.id, format, theme });
     } finally {
@@ -315,7 +355,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   };
 
   const handleNativeShare = async () => {
-    const shareText = `I laid "${grave.project_name}" to rest in @devgraveyard_og 🪦 Cause of death: ${grave.cause_of_death}.`;
+    const shareText = baseShareLead;
     if (typeof navigator !== 'undefined' && navigator.share) {
       setIsExporting(true);
       try {
@@ -377,8 +417,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   };
 
   const handleCopySnippet = async () => {
-    const snippet = `🪦 Rest In Peace: ${grave.project_name}\n` +
-      `💀 Cause of Death: ${grave.cause_of_death}\n` +
+    const snippet = `🪦 ${baseShareLead}\n` +
       `⏳ Lived For: ${grave.lived_for || 'Unknown'}\n` +
       `🛠️ Tech Stack: ${grave.tech_stack || 'Code'}\n\n` +
       `"${grave.lesson_learned}"\n\n` +
@@ -407,7 +446,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-5" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-[120] flex items-center justify-center p-2 sm:p-5" role="dialog" aria-modal="true">
       {/* Backdrop */}
       <motion.div
         initial={{ opacity: 0 }}
@@ -422,25 +461,25 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
         initial={{ scale: 0.96, opacity: 0, y: 15 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.96, opacity: 0, y: 15 }}
-        className="relative w-full max-w-2xl bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl p-4 sm:p-6 flex flex-col gap-4 sm:gap-5 z-10 max-h-[92vh] sm:max-h-[88vh] overflow-y-auto custom-scrollbar overscroll-contain"
+        className="relative w-full max-w-2xl bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl p-3 sm:p-6 flex flex-col gap-3 sm:gap-5 z-10 max-h-[92dvh] sm:max-h-[88dvh] overflow-y-auto custom-scrollbar overscroll-contain min-w-0"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
-          <div className="flex items-center gap-2.5">
-            <span className="text-2xl" role="img" aria-label="Tombstone">🪦</span>
-            <div>
-              <h2 className="text-base sm:text-lg font-bold font-serif text-white tracking-wider uppercase">
+        <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-zinc-800 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="text-xl sm:text-2xl shrink-0" role="img" aria-label="Tombstone">🪦</span>
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-lg font-bold font-serif text-white tracking-wider uppercase truncate">
                 Memorial Share Card
               </h2>
-              <p className="text-[11px] font-mono text-zinc-400">
+              <p className="text-[11px] font-mono text-zinc-400 truncate">
                 Export memorial card or share to social
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="min-h-[44px] min-w-[44px] p-2 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-full transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] p-2 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-xl transition-colors cursor-pointer shrink-0"
             aria-label="Close share dialog"
           >
             <X className="w-5 h-5" />
@@ -448,12 +487,12 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
         </div>
 
         {/* Controls: Format & Theme */}
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-xs font-mono">
           {/* Format selector */}
           <div className="flex items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
             <button
               onClick={() => setFormat('portrait')}
-              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-xl transition-colors cursor-pointer ${
                 format === 'portrait' ? 'bg-[#c53030] text-white font-bold' : 'text-zinc-400 hover:text-white'
               }`}
             >
@@ -461,7 +500,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
             </button>
             <button
               onClick={() => setFormat('landscape')}
-              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-xl transition-colors cursor-pointer ${
                 format === 'landscape' ? 'bg-[#c53030] text-white font-bold' : 'text-zinc-400 hover:text-white'
               }`}
             >
@@ -470,7 +509,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
           </div>
 
           {/* Theme selector */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {(Object.keys(THEMES) as ThemeKey[]).map((tKey) => {
               const th = THEMES[tKey];
               const isSelected = theme === tKey;
@@ -478,7 +517,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                 <button
                   key={tKey}
                   onClick={() => setTheme(tKey)}
-                  className={`px-2.5 py-1.5 rounded-lg border text-[11px] transition-all cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-xl border text-[11px] transition-all cursor-pointer ${
                     isSelected
                       ? 'border-white text-white font-bold shadow-md bg-zinc-800'
                       : 'border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 bg-zinc-900/60'
@@ -493,10 +532,10 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
         </div>
 
         {/* Live Responsive Card Preview */}
-        <div className="w-full flex items-center justify-center p-2 sm:p-4 bg-black/60 rounded-xl border border-zinc-900">
+        <div className="w-full flex items-center justify-center p-2 sm:p-4 bg-black/60 rounded-xl border border-zinc-900 min-w-0">
           <div
-            className={`w-full transition-all duration-300 rounded-2xl border p-4 sm:p-6 flex flex-col justify-between shadow-2xl relative ${
-              format === 'portrait' ? 'max-w-md min-h-[420px]' : 'max-w-xl min-h-[290px]'
+            className={`w-full transition-all duration-300 rounded-2xl border p-3.5 sm:p-6 flex flex-col justify-between shadow-2xl relative min-w-0 overflow-hidden ${
+              format === 'portrait' ? 'max-w-md min-h-[300px] sm:min-h-[420px]' : 'max-w-xl min-h-[220px] sm:min-h-[290px]'
             }`}
             style={{
               backgroundColor: currentTheme.cardBgHex,
@@ -511,9 +550,9 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
             />
 
             {/* Top Bar: Cause of Death & Brand */}
-            <div className="flex items-center justify-between gap-2 border-b pb-2.5" style={{ borderColor: currentTheme.borderHex }}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5 min-w-0" style={{ borderColor: currentTheme.borderHex }}>
               <span
-                className="px-2.5 py-0.5 rounded-full font-mono text-[10px] uppercase tracking-widest font-semibold border"
+                className="px-2.5 py-0.5 rounded-full font-mono text-[10px] uppercase tracking-widest font-semibold border max-w-full break-words"
                 style={{
                   backgroundColor: currentTheme.badgeBgHex,
                   color: currentTheme.accentHex,
@@ -522,48 +561,48 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
               >
                 {grave.cause_of_death}
               </span>
-              <span className="font-mono text-[9px] uppercase tracking-[0.2em] opacity-70" style={{ color: currentTheme.textSubHex }}>
+              <span className="font-mono text-[9px] uppercase tracking-[0.2em] opacity-70 shrink-0" style={{ color: currentTheme.textSubHex }}>
                 Dev Graveyard Archive
               </span>
             </div>
 
             {/* Main Center Content */}
-            <div className="my-auto py-2 space-y-2">
+            <div className="my-auto py-2 space-y-2 min-w-0">
               <h3
-                className="font-bold font-sans tracking-tight leading-tight break-words"
+                className="font-bold font-sans tracking-tight leading-tight break-words min-w-0"
                 style={{
-                  fontSize: format === 'portrait' ? 'clamp(1.4rem, 4.5vw, 2.2rem)' : 'clamp(1.2rem, 3.8vw, 1.8rem)',
+                  fontSize: format === 'portrait' ? 'clamp(1.25rem, 4.5vw, 2.2rem)' : 'clamp(1.1rem, 3.8vw, 1.8rem)',
                   color: currentTheme.textMainHex,
                 }}
               >
                 {grave.project_name}
               </h3>
 
-              <p className="font-mono text-xs opacity-75" style={{ color: currentTheme.textSubHex }}>
+              <p className="font-mono text-xs opacity-75 break-words min-w-0" style={{ color: currentTheme.textSubHex }}>
                 Laid to rest by <span style={{ color: currentTheme.accentHex }}>{ownerDisplay}</span>
                 {grave.lived_for && ` • Lived: ${grave.lived_for}`}
               </p>
 
               {/* Lesson Learned Block */}
               <div
-                className="p-3 rounded-xl border-l-4 mt-2"
+                className="p-2.5 sm:p-3 rounded-xl border-l-4 mt-2 min-w-0"
                 style={{
                   backgroundColor: 'rgba(0,0,0,0.3)',
                   borderColor: currentTheme.accentHex,
                 }}
               >
-                <p className="font-serif italic text-xs sm:text-sm leading-relaxed" style={{ color: currentTheme.textMainHex }}>
+                <p className="font-serif italic text-xs sm:text-sm leading-relaxed break-words" style={{ color: currentTheme.textMainHex }}>
                   "{grave.lesson_learned}"
                 </p>
               </div>
 
               {/* Tech Stack Pills */}
               {techStackList.length > 0 && (
-                <div className="flex flex-wrap gap-1 pt-1">
+                <div className="flex flex-wrap gap-1 pt-1 min-w-0">
                   {techStackList.slice(0, 4).map((tech, idx) => (
                     <span
                       key={idx}
-                      className="px-2 py-0.5 rounded text-[10px] font-mono border"
+                      className="px-2 py-0.5 rounded text-[10px] font-mono border break-words max-w-full"
                       style={{
                         backgroundColor: 'rgba(255,255,255,0.04)',
                         borderColor: currentTheme.borderHex,
@@ -722,14 +761,12 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
         style={{
           position: 'fixed',
           top: 0,
-          left: 0,
-          zIndex: -9999,
-          opacity: 0,
+          left: '-99999px',
           pointerEvents: 'none',
         }}
       >
         {format === 'portrait' ? (
-          // Portrait Memorial Export Node: 1080 x min 1350 px (4:5, no clipping)
+          // Portrait Memorial Export Node: 1080 x 1350 px (4:5, no clipping)
           <div
             ref={exportCardRef}
             style={{
@@ -741,7 +778,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
               flexDirection: 'column',
               justifyContent: 'space-between',
               boxSizing: 'border-box',
-              fontFamily: 'Inter, sans-serif',
+              fontFamily: 'Inter, system-ui, sans-serif',
               position: 'relative',
             }}
           >
@@ -749,7 +786,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
             <div
               style={{
                 width: '100%',
-                height: '100%',
+                flex: 1,
                 backgroundColor: currentTheme.cardBgHex,
                 border: `3px solid ${currentTheme.borderHex}`,
                 borderRadius: '32px',
@@ -769,17 +806,22 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                   justifyContent: 'space-between',
                   borderBottom: `2px solid ${currentTheme.borderHex}`,
                   paddingBottom: '28px',
+                  gap: '20px',
                 }}
               >
                 <div
                   style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                     backgroundColor: currentTheme.badgeBgHex,
                     color: currentTheme.accentHex,
                     border: `2px solid ${currentTheme.accentHex}`,
                     borderRadius: '9999px',
-                    padding: '8px 24px',
+                    padding: '10px 24px',
                     fontFamily: 'Space Mono, monospace',
                     fontSize: '18px',
+                    lineHeight: '1.2',
                     fontWeight: 'bold',
                     textTransform: 'uppercase',
                     letterSpacing: '0.15em',
@@ -792,6 +834,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                   style={{
                     fontFamily: 'Space Mono, monospace',
                     fontSize: '16px',
+                    lineHeight: '1.2',
                     letterSpacing: '0.25em',
                     textTransform: 'uppercase',
                     color: currentTheme.textSubHex,
@@ -800,8 +843,8 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                     gap: '10px',
                   }}
                 >
-                  <span>🪦</span>
-                  <span>DEV GRAVEYARD ARCHIVE</span>
+                  <span style={{ lineHeight: '1.2' }}>🪦</span>
+                  <span style={{ lineHeight: '1.2' }}>DEV GRAVEYARD ARCHIVE</span>
                 </div>
               </div>
 
@@ -809,10 +852,11 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
               <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', margin: 'auto 0' }}>
                 <h1
                   style={{
+                    fontFamily: 'Inter, system-ui, sans-serif',
                     fontSize: getSquareTitleFontSize(),
                     fontWeight: 800,
                     color: currentTheme.textMainHex,
-                    lineHeight: 1.15,
+                    lineHeight: '1.15',
                     margin: 0,
                     wordBreak: 'break-word',
                   }}
@@ -824,6 +868,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                   style={{
                     fontFamily: 'Space Mono, monospace',
                     fontSize: '20px',
+                    lineHeight: '1.4',
                     color: currentTheme.textSubHex,
                   }}
                 >
@@ -845,6 +890,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                     style={{
                       fontFamily: 'Space Mono, monospace',
                       fontSize: '14px',
+                      lineHeight: '1.3',
                       textTransform: 'uppercase',
                       letterSpacing: '0.2em',
                       color: currentTheme.textSubHex,
@@ -858,9 +904,10 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                       fontFamily: 'Crimson Pro, Times New Roman, serif',
                       fontStyle: 'italic',
                       fontSize: '28px',
-                      lineHeight: 1.45,
+                      lineHeight: '1.45',
                       color: currentTheme.textMainHex,
                       margin: 0,
+                      wordBreak: 'break-word',
                     }}
                   >
                     "{grave.lesson_learned}"
@@ -874,12 +921,15 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                       <span
                         key={i}
                         style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
                           backgroundColor: 'rgba(255, 255, 255, 0.05)',
                           border: `1.5px solid ${currentTheme.borderHex}`,
                           borderRadius: '8px',
-                          padding: '6px 16px',
+                          padding: '8px 16px',
                           fontFamily: 'Space Mono, monospace',
                           fontSize: '16px',
+                          lineHeight: '1.2',
                           color: currentTheme.textSubHex,
                         }}
                       >
@@ -902,22 +952,22 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '32px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <span style={{ fontSize: '24px' }}>🌹</span>
-                    <span style={{ fontFamily: 'Space Mono, monospace', fontSize: '22px', fontWeight: 'bold', color: currentTheme.textMainHex }}>
+                    <span style={{ fontSize: '24px', lineHeight: '1.2' }}>🌹</span>
+                    <span style={{ fontFamily: 'Space Mono, monospace', fontSize: '22px', lineHeight: '1.2', fontWeight: 'bold', color: currentTheme.textMainHex }}>
                       {respects} RIPs
                     </span>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <span style={{ fontSize: '24px' }}>📜</span>
-                    <span style={{ fontFamily: 'Space Mono, monospace', fontSize: '22px', fontWeight: 'bold', color: currentTheme.textMainHex }}>
+                    <span style={{ fontSize: '24px', lineHeight: '1.2' }}>📜</span>
+                    <span style={{ fontFamily: 'Space Mono, monospace', fontSize: '22px', lineHeight: '1.2', fontWeight: 'bold', color: currentTheme.textMainHex }}>
                       {eulogiesCount} Eulogies
                     </span>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: currentTheme.accentHex }}>
-                    <span style={{ fontSize: '20px' }}>⚡</span>
-                    <span style={{ fontFamily: 'Space Mono, monospace', fontSize: '22px', fontWeight: 'bold' }}>
+                    <span style={{ fontSize: '20px', lineHeight: '1.2' }}>⚡</span>
+                    <span style={{ fontFamily: 'Space Mono, monospace', fontSize: '22px', lineHeight: '1.2', fontWeight: 'bold' }}>
                       {score} GraveScore
                     </span>
                   </div>
@@ -925,14 +975,14 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '18px' }}>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontFamily: 'Space Mono, monospace', fontSize: '13px', color: currentTheme.textSubHex, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                    <div style={{ fontFamily: 'Space Mono, monospace', fontSize: '13px', lineHeight: '1.3', color: currentTheme.textSubHex, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
                       Scan to Pay Respects
                     </div>
-                    <div style={{ fontFamily: 'Space Mono, monospace', fontSize: '11px', color: currentTheme.accentHex }}>
+                    <div style={{ fontFamily: 'Space Mono, monospace', fontSize: '11px', lineHeight: '1.3', color: currentTheme.accentHex }}>
                       devgraveyard.vercel.app
                     </div>
                   </div>
-                  <div style={{ padding: '8px', backgroundColor: '#ffffff', borderRadius: '12px' }}>
+                  <div style={{ padding: '8px', backgroundColor: '#ffffff', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <QRCodeCanvas value={qrUrl} size={90} bgColor="#ffffff" fgColor="#000000" level="H" />
                   </div>
                 </div>
@@ -940,7 +990,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
             </div>
           </div>
         ) : (
-          // Landscape Banner Export Node: 1200 x min 630 px (no clipping)
+          // Landscape Banner Export Node: 1200 x 630 px (no clipping)
           <div
             ref={exportCardRef}
             style={{
@@ -950,7 +1000,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
               padding: '40px',
               display: 'flex',
               boxSizing: 'border-box',
-              fontFamily: 'Inter, sans-serif',
+              fontFamily: 'Inter, system-ui, sans-serif',
               position: 'relative',
             }}
           >
@@ -958,7 +1008,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
             <div
               style={{
                 width: '100%',
-                height: '100%',
+                flex: 1,
                 backgroundColor: currentTheme.cardBgHex,
                 border: `3px solid ${currentTheme.borderHex}`,
                 borderRadius: '28px',
@@ -970,18 +1020,22 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
               }}
             >
               {/* Left Column (Content) */}
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 {/* Header */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
                   <div
                     style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
                       backgroundColor: currentTheme.badgeBgHex,
                       color: currentTheme.accentHex,
                       border: `1.5px solid ${currentTheme.accentHex}`,
                       borderRadius: '9999px',
-                      padding: '6px 18px',
+                      padding: '8px 18px',
                       fontFamily: 'Space Mono, monospace',
                       fontSize: '14px',
+                      lineHeight: '1.2',
                       fontWeight: 'bold',
                       textTransform: 'uppercase',
                       letterSpacing: '0.15em',
@@ -989,7 +1043,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                   >
                     {grave.cause_of_death}
                   </div>
-                  <span style={{ fontFamily: 'Space Mono, monospace', fontSize: '13px', color: currentTheme.textSubHex, letterSpacing: '0.2em' }}>
+                  <span style={{ fontFamily: 'Space Mono, monospace', fontSize: '13px', lineHeight: '1.2', color: currentTheme.textSubHex, letterSpacing: '0.2em' }}>
                     DEV GRAVEYARD ARCHIVE
                   </span>
                 </div>
@@ -998,10 +1052,11 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', margin: '12px 0' }}>
                   <h1
                     style={{
+                      fontFamily: 'Inter, system-ui, sans-serif',
                       fontSize: getLandscapeTitleFontSize(),
                       fontWeight: 800,
                       color: currentTheme.textMainHex,
-                      lineHeight: 1.15,
+                      lineHeight: '1.15',
                       margin: 0,
                       wordBreak: 'break-word',
                     }}
@@ -1009,7 +1064,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                     {grave.project_name}
                   </h1>
 
-                  <div style={{ fontFamily: 'Space Mono, monospace', fontSize: '16px', color: currentTheme.textSubHex }}>
+                  <div style={{ fontFamily: 'Space Mono, monospace', fontSize: '16px', lineHeight: '1.4', color: currentTheme.textSubHex }}>
                     Laid to rest by <span style={{ color: currentTheme.accentHex, fontWeight: 'bold' }}>{ownerDisplay}</span>
                     {grave.lived_for && ` • Lived: ${grave.lived_for}`}
                   </div>
@@ -1029,9 +1084,10 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                         fontFamily: 'Crimson Pro, Times New Roman, serif',
                         fontStyle: 'italic',
                         fontSize: '20px',
-                        lineHeight: 1.4,
+                        lineHeight: '1.4',
                         color: currentTheme.textMainHex,
                         margin: 0,
+                        wordBreak: 'break-word',
                       }}
                     >
                       "{grave.lesson_learned}"
@@ -1042,22 +1098,22 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                 {/* Footer Left */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '18px' }}>🌹</span>
-                    <span style={{ fontFamily: 'Space Mono, monospace', fontSize: '16px', fontWeight: 'bold', color: currentTheme.textMainHex }}>
+                    <span style={{ fontSize: '18px', lineHeight: '1.2' }}>🌹</span>
+                    <span style={{ fontFamily: 'Space Mono, monospace', fontSize: '16px', lineHeight: '1.2', fontWeight: 'bold', color: currentTheme.textMainHex }}>
                       {respects} RIPs
                     </span>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '18px' }}>📜</span>
-                    <span style={{ fontFamily: 'Space Mono, monospace', fontSize: '16px', fontWeight: 'bold', color: currentTheme.textMainHex }}>
+                    <span style={{ fontSize: '18px', lineHeight: '1.2' }}>📜</span>
+                    <span style={{ fontFamily: 'Space Mono, monospace', fontSize: '16px', lineHeight: '1.2', fontWeight: 'bold', color: currentTheme.textMainHex }}>
                       {eulogiesCount} Eulogies
                     </span>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: currentTheme.accentHex }}>
-                    <span style={{ fontSize: '16px' }}>⚡</span>
-                    <span style={{ fontFamily: 'Space Mono, monospace', fontSize: '16px', fontWeight: 'bold' }}>
+                    <span style={{ fontSize: '16px', lineHeight: '1.2' }}>⚡</span>
+                    <span style={{ fontFamily: 'Space Mono, monospace', fontSize: '16px', lineHeight: '1.2', fontWeight: 'bold' }}>
                       {score} GraveScore
                     </span>
                   </div>
@@ -1078,14 +1134,14 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                   gap: '16px',
                 }}
               >
-                <div style={{ padding: '12px', backgroundColor: '#ffffff', borderRadius: '16px', boxShadow: '0 10px 25px rgba(0,0,0,0.5)' }}>
+                <div style={{ padding: '12px', backgroundColor: '#ffffff', borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <QRCodeCanvas value={qrUrl} size={140} bgColor="#ffffff" fgColor="#000000" level="H" />
                 </div>
                 <div>
-                  <div style={{ fontFamily: 'Space Mono, monospace', fontSize: '13px', fontWeight: 'bold', color: currentTheme.textMainHex, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                  <div style={{ fontFamily: 'Space Mono, monospace', fontSize: '13px', lineHeight: '1.3', fontWeight: 'bold', color: currentTheme.textMainHex, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
                     🪦 Dev Graveyard
                   </div>
-                  <div style={{ fontFamily: 'Space Mono, monospace', fontSize: '10px', color: currentTheme.textSubHex, marginTop: '4px' }}>
+                  <div style={{ fontFamily: 'Space Mono, monospace', fontSize: '10px', lineHeight: '1.3', color: currentTheme.textSubHex, marginTop: '4px' }}>
                     Scan to pay respects
                   </div>
                 </div>

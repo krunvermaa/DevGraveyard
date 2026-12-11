@@ -53,7 +53,7 @@ export const AvatarSelectionModal: React.FC<AvatarSelectionModalProps> = ({ onCl
       >
         <button 
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 text-zinc-400 hover:text-white hover:bg-white/10 rounded-full transition-colors z-10 border border-transparent hover:border-zinc-700/60"
+          className="absolute top-4 right-4 p-2 text-zinc-400 hover:text-white hover:bg-white/10 rounded-xl transition-colors z-10 border border-transparent hover:border-zinc-700/60 cursor-pointer"
           aria-label="Close avatar selection"
         >
           <X className="w-5 h-5" />

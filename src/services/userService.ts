@@ -4,16 +4,22 @@ import {
   writeBatch, deleteDoc 
 } from 'firebase/firestore';
 import { User } from '../types';
-import { sanitizeText } from '../utils/security';
+import { checkClientRateLimit, sanitizeSafeUrl, sanitizeText } from '../utils/security';
 
 export const checkUsernameAvailability = async (username: string): Promise<boolean> => {
-  if (!username) return false;
-  const usernameDoc = await getDoc(doc(db, 'usernames', username.toLowerCase()));
+  const cleanUsername = sanitizeText(username, 30).toLowerCase();
+  if (!cleanUsername) return false;
+  const usernameDoc = await getDoc(doc(db, 'usernames', cleanUsername));
   return !usernameDoc.exists();
 };
 
 export const createUserProfile = async (uid: string, email: string, username: string, photoURL: string): Promise<void> => {
-  const normalizedUsername = username.toLowerCase();
+  const normalizedUsername = sanitizeText(username, 30).toLowerCase();
+  if (!normalizedUsername || normalizedUsername.length < 3) {
+    throw new Error('Username must be at least 3 characters.');
+  }
+  const safeEmail = sanitizeText(email || '', 254);
+  const safePhotoURL = photoURL ? (sanitizeSafeUrl(photoURL) ?? '') : '';
   
   const batch = writeBatch(db);
   
@@ -25,8 +31,8 @@ export const createUserProfile = async (uid: string, email: string, username: st
   const userRef = doc(db, 'users', uid);
   const userData = {
     username: normalizedUsername,
-    email,
-    photoURL,
+    email: safeEmail,
+    photoURL: safePhotoURL,
     createdAt: new Date().toISOString()
   };
   batch.set(userRef, userData);
@@ -43,7 +49,8 @@ export const getUserProfile = async (uid: string): Promise<User | null> => {
 };
 
 export const findUserByUsername = async (username: string): Promise<{uid: string, username: string} | null> => {
-  const normalizedUsername = username.toLowerCase();
+  const normalizedUsername = sanitizeText(username, 30).toLowerCase();
+  if (!normalizedUsername) return null;
   const usernameDoc = await getDoc(doc(db, 'usernames', normalizedUsername));
   
   if (usernameDoc.exists()) {
@@ -53,6 +60,18 @@ export const findUserByUsername = async (username: string): Promise<{uid: string
 };
 
 export const sendFriendRequest = async (fromUserId: string, fromUsername: string, toUserId: string, toUsername?: string): Promise<void> => {
+  if (!fromUserId || !toUserId || fromUserId === toUserId) {
+    throw new Error('Invalid friend request target.');
+  }
+
+  const rateLimit = checkClientRateLimit(`friend_request:${fromUserId}`, 10, 60_000);
+  if (!rateLimit.allowed) {
+    throw new Error('Too many friend requests sent. Please wait a moment.');
+  }
+
+  const safeFromUsername = sanitizeText(fromUsername || '', 50) || 'Cryptkeeper';
+  const safeToUsername = toUsername ? sanitizeText(toUsername, 50) : '';
+
   // Check if they are already friends
   const friendDoc = await getDoc(doc(db, 'users', fromUserId, 'friends', toUserId));
   if (friendDoc.exists()) throw new Error('Already friends');
@@ -77,9 +96,9 @@ export const sendFriendRequest = async (fromUserId: string, fromUsername: string
   const newRequestRef = doc(collection(db, 'friend_requests'));
   await setDoc(newRequestRef, {
     fromUserId,
-    fromUsername,
+    fromUsername: safeFromUsername,
     toUserId,
-    toUsername: toUsername || '',
+    toUsername: safeToUsername,
     status: 'pending',
     createdAt: new Date().toISOString()
   });
@@ -90,6 +109,14 @@ export const cancelFriendRequest = async (requestId: string): Promise<void> => {
 };
 
 export const respondToFriendRequest = async (requestId: string, fromUserId: string, toUserId: string, toUsername: string, fromUsername: string, accept: boolean): Promise<void> => {
+  const rateLimit = checkClientRateLimit(`friend_respond:${toUserId}`, 20, 60_000);
+  if (!rateLimit.allowed) {
+    throw new Error('Too many friend request actions. Please wait a moment.');
+  }
+
+  const safeFromUsername = sanitizeText(fromUsername || '', 50) || 'Cryptkeeper';
+  const safeToUsername = sanitizeText(toUsername || '', 50) || 'Friend';
+
   const batch = writeBatch(db);
   
   const requestRef = doc(db, 'friend_requests', requestId);
@@ -100,14 +127,14 @@ export const respondToFriendRequest = async (requestId: string, fromUserId: stri
     // Add to 'toUser' friends list
     const toFriendRef = doc(db, 'users', toUserId, 'friends', fromUserId);
     batch.set(toFriendRef, {
-      username: fromUsername,
+      username: safeFromUsername,
       addedAt: new Date().toISOString()
     });
     
     // Add to 'fromUser' friends list
     const fromFriendRef = doc(db, 'users', fromUserId, 'friends', toUserId);
     batch.set(fromFriendRef, {
-      username: toUsername,
+      username: safeToUsername,
       addedAt: new Date().toISOString()
     });
   } else {
@@ -125,6 +152,11 @@ export const shareGraveWithFriend = async (
   toUserId: string,
   toUsername: string
 ): Promise<void> => {
+  const rateLimit = checkClientRateLimit(`share_grave:${fromUserId}`, 15, 60_000);
+  if (!rateLimit.allowed) {
+    throw new Error('You are sharing graves too quickly. Please wait a moment.');
+  }
+
   const batch = writeBatch(db);
   const createdAt = new Date().toISOString();
   const safeFromUsername = sanitizeText(fromUsername || '', 50) || 'Cryptkeeper';
@@ -245,11 +277,11 @@ export const syncPastSentGraves = async (
             const userSentDocRef = doc(db, 'users', currentUserId, 'shared_graves', deterministicDocId);
             await setDoc(userSentDocRef, {
               graveId: shareData.graveId,
-              graveName: shareData.graveName || 'Tombstone',
+              graveName: sanitizeText(shareData.graveName || '', 100) || 'Tombstone',
               fromUserId: currentUserId,
-              fromUsername: shareData.fromUsername || currentUsername || 'Cryptkeeper',
+              fromUsername: sanitizeText(shareData.fromUsername || currentUsername || '', 50) || 'Cryptkeeper',
               toUserId: friendUid,
-              toUsername: shareData.toUsername || friendUsername,
+              toUsername: sanitizeText(shareData.toUsername || friendUsername || '', 50) || 'Friend',
               direction: 'sent',
               createdAt: shareData.createdAt || new Date().toISOString()
             }, { merge: true });
@@ -272,15 +304,27 @@ export const syncPastSentGraves = async (
 };
 
 export const followUser = async (currentUserId: string, currentUsername: string, targetUserId: string, targetUsername: string): Promise<void> => {
+  if (!currentUserId || !targetUserId || currentUserId === targetUserId) {
+    throw new Error('Invalid follow target.');
+  }
+
+  const rateLimit = checkClientRateLimit(`follow_user:${currentUserId}`, 20, 60_000);
+  if (!rateLimit.allowed) {
+    throw new Error('Too many follow actions. Please wait a moment.');
+  }
+
+  const safeCurrentUsername = sanitizeText(currentUsername || '', 50) || 'Cryptkeeper';
+  const safeTargetUsername = sanitizeText(targetUsername || '', 50) || 'Developer';
+
   const batch = writeBatch(db);
   
   // Add to current user's following list
   const followingRef = doc(db, 'users', currentUserId, 'following', targetUserId);
-  batch.set(followingRef, { username: targetUsername, addedAt: new Date().toISOString() });
+  batch.set(followingRef, { username: safeTargetUsername, addedAt: new Date().toISOString() });
   
   // Add to target user's followers list
   const followerRef = doc(db, 'users', targetUserId, 'followers', currentUserId);
-  batch.set(followerRef, { username: currentUsername, addedAt: new Date().toISOString() });
+  batch.set(followerRef, { username: safeCurrentUsername, addedAt: new Date().toISOString() });
   
   await batch.commit();
 };

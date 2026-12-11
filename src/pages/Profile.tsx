@@ -129,8 +129,8 @@ export const Profile: React.FC = () => {
               </div>
             </button>
             
-            <div className="flex-1 text-center sm:text-left">
-              <h2 className="text-3xl font-bold font-sans text-white mb-1">
+            <div className="flex-1 min-w-0 w-full text-center sm:text-left">
+              <h2 className="text-3xl font-bold font-sans text-white mb-1 break-words">
                 {userProfile?.username ? `@${userProfile.username}` : (user.displayName || 'Unknown Developer')}
               </h2>
               <p className="text-zinc-500 font-mono text-xs uppercase tracking-widest mb-6">Rest in peace</p>
@@ -156,7 +156,7 @@ export const Profile: React.FC = () => {
                 onClick={() => setShowSettingsModal(true)}
                 variant="ghost"
                 size="icon"
-                className="text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-full"
+                className="text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-xl"
               >
                 <Settings className="w-5 h-5" />
               </Button>

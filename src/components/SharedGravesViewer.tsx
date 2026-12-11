@@ -243,19 +243,27 @@ export const SharedGravesViewer: React.FC<SharedGravesViewerProps> = ({
     <div className="space-y-6">
       {/* Header with Title */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-800/80">
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-3.5 min-w-0">
           <div className="w-11 h-11 rounded-xl bg-red-950/30 border border-red-900/50 flex items-center justify-center text-red-400 shadow-[0_0_20px_rgba(197,48,48,0.2)] shrink-0">
             <MessageSquare className="w-5 h-5 text-red-400" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-2xl sm:text-3xl font-bold font-sans text-zinc-100 tracking-tight flex items-center gap-2">
               <span>Crypt Dispatches</span>
             </h2>
-            <p className="text-xs font-mono text-zinc-500">
+            <p className="text-xs font-mono text-zinc-500 break-words">
               Exchanged tombstones & spectral records between cryptkeepers
             </p>
           </div>
         </div>
+        <button
+          type="button"
+          onClick={handleOpenDispatch}
+          className="px-3.5 py-2 rounded-xl bg-[#c53030]/20 hover:bg-[#c53030]/30 border border-[#c53030]/50 hover:border-[#c53030] text-red-300 hover:text-white text-xs font-mono font-bold tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-[0_0_12px_rgba(197,48,48,0.2)] cursor-pointer active:scale-95 shrink-0 self-start sm:self-auto"
+        >
+          <Send className="w-3.5 h-3.5 text-red-400" />
+          <span>[ + Dispatch Grave ]</span>
+        </button>
       </div>
 
       {/* Control Bar: Filter Tabs, Search & View Toggle */}
@@ -265,7 +273,7 @@ export const SharedGravesViewer: React.FC<SharedGravesViewerProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('all')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-mono transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap select-none touch-manipulation ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-mono transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap select-none touch-manipulation ${
               activeTab === 'all'
                 ? 'bg-[#c53030]/20 border border-[#c53030]/60 text-white font-bold shadow-[0_0_12px_rgba(197,48,48,0.25)]'
                 : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
@@ -277,7 +285,7 @@ export const SharedGravesViewer: React.FC<SharedGravesViewerProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('received')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-mono transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap select-none touch-manipulation ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-mono transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap select-none touch-manipulation ${
               activeTab === 'received'
                 ? 'bg-[#c53030]/20 border border-[#c53030]/60 text-white font-bold shadow-[0_0_12px_rgba(197,48,48,0.25)]'
                 : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
@@ -290,7 +298,7 @@ export const SharedGravesViewer: React.FC<SharedGravesViewerProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('sent')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-mono transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap select-none touch-manipulation ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-mono transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap select-none touch-manipulation ${
               activeTab === 'sent'
                 ? 'bg-[#c53030]/20 border border-[#c53030]/60 text-white font-bold shadow-[0_0_12px_rgba(197,48,48,0.25)]'
                 : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
@@ -330,7 +338,7 @@ export const SharedGravesViewer: React.FC<SharedGravesViewerProps> = ({
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+              className={`p-1.5 rounded-xl transition-colors cursor-pointer ${
                 viewMode === 'list'
                   ? 'bg-[#c53030]/20 text-white border border-[#c53030]/50'
                   : 'text-zinc-500 hover:text-zinc-300 border border-transparent'
@@ -342,7 +350,7 @@ export const SharedGravesViewer: React.FC<SharedGravesViewerProps> = ({
             <button
               type="button"
               onClick={() => setViewMode('grouped')}
-              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+              className={`p-1.5 rounded-xl transition-colors cursor-pointer ${
                 viewMode === 'grouped'
                   ? 'bg-[#c53030]/20 text-white border border-[#c53030]/50'
                   : 'text-zinc-500 hover:text-zinc-300 border border-transparent'

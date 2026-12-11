@@ -10,6 +10,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../firebase';
 import { DiscussionComment } from '../types';
+import { checkClientRateLimit, sanitizeSafeUrl, sanitizeText } from '../utils/security';
 
 const MAX_COMMENT_LENGTH = 1000;
 const MAX_USERNAME_LENGTH = 50;
@@ -141,17 +142,26 @@ export function subscribeToDiscussions(
     (snapshot) => {
       const items: DiscussionComment[] = snapshot.docs.map((docSnap) => {
         const data = docSnap.data();
+        const rawUsername =
+          typeof data.authorUsername === 'string'
+            ? sanitizeText(data.authorUsername, MAX_USERNAME_LENGTH)
+            : '';
+        const safeAvatar =
+          typeof data.authorAvatar === 'string'
+            ? sanitizeSafeUrl(data.authorAvatar) ?? ''
+            : '';
+        const safeText =
+          typeof data.text === 'string'
+            ? sanitizeText(data.text, MAX_COMMENT_LENGTH)
+            : '';
         return {
           id: docSnap.id,
           graveId,
           parentId: typeof data.parentId === 'string' && data.parentId ? data.parentId : null,
           authorId: typeof data.authorId === 'string' ? data.authorId : '',
-          authorUsername:
-            typeof data.authorUsername === 'string' && data.authorUsername.trim()
-              ? data.authorUsername
-              : 'Anonymous',
-          authorAvatar: typeof data.authorAvatar === 'string' ? data.authorAvatar : '',
-          text: typeof data.text === 'string' ? data.text : '',
+          authorUsername: rawUsername || 'Anonymous',
+          authorAvatar: safeAvatar,
+          text: safeText,
           createdAt: normalizeTimestamp(data.createdAt),
           helpfulBy: Array.isArray(data.helpfulBy) ? data.helpfulBy : [],
         };
@@ -187,6 +197,11 @@ export async function addDiscussionComment(params: {
 
   const verifiedUid = requireAuthenticatedUid(params.authorId);
 
+  const rateLimit = checkClientRateLimit(`discussion_comment:${verifiedUid}`, 5, 60_000);
+  if (!rateLimit.allowed) {
+    throw new Error('You are posting comments too quickly. Please wait a moment before trying again.');
+  }
+
   const trimmedText = params.text.trim();
   if (!trimmedText) {
     throw new Error('Comment cannot be empty.');
@@ -194,10 +209,14 @@ export async function addDiscussionComment(params: {
   if (trimmedText.length > MAX_COMMENT_LENGTH) {
     throw new Error(`Comment cannot exceed ${MAX_COMMENT_LENGTH} characters.`);
   }
+  const cleanText = sanitizeText(trimmedText, MAX_COMMENT_LENGTH);
+  if (!cleanText) {
+    throw new Error('Comment cannot be empty.');
+  }
 
   const cleanParentId =
     typeof params.parentId === 'string' && params.parentId.trim()
-      ? params.parentId.trim()
+      ? sanitizeText(params.parentId, MAX_PARENT_ID_LENGTH) || null
       : null;
 
   if (cleanParentId && cleanParentId.length > MAX_PARENT_ID_LENGTH) {
@@ -208,12 +227,15 @@ export async function addDiscussionComment(params: {
     params.isGraveAnonymous && params.graveAuthorId && params.graveAuthorId === verifiedUid
   );
 
-  const rawUsername = isAnonymousGraveAuthor
+  const safeUsername = isAnonymousGraveAuthor
     ? 'Anonymous Author'
-    : (params.authorUsername || 'Anonymous').trim() || 'Anonymous';
+    : sanitizeText(params.authorUsername || 'Anonymous', MAX_USERNAME_LENGTH) || 'Anonymous';
 
-  const safeUsername = rawUsername.slice(0, MAX_USERNAME_LENGTH);
-  const safeAvatar = isAnonymousGraveAuthor ? '' : params.authorAvatar || '';
+  const safeAvatar = isAnonymousGraveAuthor
+    ? ''
+    : params.authorAvatar
+      ? sanitizeSafeUrl(params.authorAvatar) ?? ''
+      : '';
 
   const now = new Date().toISOString();
   const payload = {
@@ -222,7 +244,7 @@ export async function addDiscussionComment(params: {
     authorId: verifiedUid,
     authorUsername: safeUsername,
     authorAvatar: safeAvatar,
-    text: trimmedText,
+    text: cleanText,
     createdAt: now,
     helpfulBy: [] as string[],
   };
@@ -259,7 +281,11 @@ export async function deleteDiscussionComment(
     throw new Error('Missing grave or comment identifier.');
   }
 
-  requireAuthenticatedUid();
+  const verifiedUid = requireAuthenticatedUid();
+  const rateLimit = checkClientRateLimit(`discussion_delete:${verifiedUid}`, 10, 60_000);
+  if (!rateLimit.allowed) {
+    throw new Error('Too many delete requests. Please wait a moment.');
+  }
 
   if (!isFirebaseConfigured) {
     const existing = readLocalComments(graveId);
@@ -288,6 +314,10 @@ export async function toggleHelpfulComment(
   }
 
   const verifiedUid = requireAuthenticatedUid(userId);
+  const rateLimit = checkClientRateLimit(`discussion_helpful:${verifiedUid}`, 15, 30_000);
+  if (!rateLimit.allowed) {
+    throw new Error('Too many reactions in a short time. Please slow down.');
+  }
 
   if (!isFirebaseConfigured) {
     const existing = readLocalComments(graveId);

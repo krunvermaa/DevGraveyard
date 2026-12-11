@@ -275,7 +275,6 @@ export const GithubRepoPicker: React.FC<GithubRepoPickerProps> = ({ onSelectRepo
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-zinc-800/80">
           <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/40 border border-emerald-500/30 text-emerald-400 font-mono text-xs shadow-[0_0_12px_rgba(16,185,129,0.15)] max-w-full">
             <span className="relative flex h-2 w-2 shrink-0">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </span>
             <span className="font-semibold tracking-wide truncate">
@@ -289,7 +288,7 @@ export const GithubRepoPicker: React.FC<GithubRepoPickerProps> = ({ onSelectRepo
               onClick={() => token && syncRepos(token, false)}
               disabled={isSyncing || loading || !token}
               title="Sync latest repositories from GitHub"
-              className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono text-zinc-300 hover:text-white bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-750 hover:border-zinc-600 rounded-lg transition-all disabled:opacity-50 cursor-pointer shadow-sm"
+              className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono text-zinc-300 hover:text-white bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-750 hover:border-zinc-600 rounded-xl transition-all disabled:opacity-50 cursor-pointer shadow-sm"
             >
               <RefreshCw className={`w-3 h-3 text-zinc-400 ${isSyncing ? 'animate-spin text-emerald-400' : ''}`} />
               <span>{isSyncing ? 'Syncing...' : 'Sync / Refresh'}</span>
@@ -299,7 +298,7 @@ export const GithubRepoPicker: React.FC<GithubRepoPickerProps> = ({ onSelectRepo
               type="button"
               onClick={() => setIsExpanded(!isExpanded)}
               title={isExpanded ? 'Collapse repository list' : 'Expand repository list'}
-              className="flex items-center gap-1 px-2 py-1 text-xs font-mono text-zinc-400 hover:text-zinc-200 bg-zinc-900/50 hover:bg-zinc-800/70 border border-zinc-800 rounded-lg transition-all cursor-pointer"
+              className="flex items-center gap-1 px-2 py-1 text-xs font-mono text-zinc-400 hover:text-zinc-200 bg-zinc-900/50 hover:bg-zinc-800/70 border border-zinc-800 rounded-xl transition-all cursor-pointer"
             >
               <span>{isExpanded ? 'Hide' : `Show (${repos.length})`}</span>
               {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
@@ -309,10 +308,10 @@ export const GithubRepoPicker: React.FC<GithubRepoPickerProps> = ({ onSelectRepo
               type="button"
               onClick={handleDisconnect}
               title="Disconnect GitHub account"
-              className="flex items-center gap-1 px-2 py-1 text-xs font-mono text-zinc-500 hover:text-red-400 hover:bg-red-950/20 border border-transparent hover:border-red-900/40 rounded-lg transition-all cursor-pointer"
+              className="flex items-center gap-1 px-2 py-1 text-xs font-mono text-zinc-500 hover:text-red-400 hover:bg-red-950/20 border border-transparent hover:border-red-900/40 rounded-xl transition-all cursor-pointer"
             >
               <Unlink className="w-3 h-3" />
-              <span className="hidden sm:inline">Disconnect</span>
+              <span>Disconnect</span>
             </button>
           </div>
         </div>
@@ -327,7 +326,7 @@ export const GithubRepoPicker: React.FC<GithubRepoPickerProps> = ({ onSelectRepo
             <button
               type="button"
               onClick={handleConnect}
-              className="text-[11px] uppercase font-bold text-white bg-[#c53030] hover:bg-[#b02727] px-2 py-0.5 rounded transition-colors cursor-pointer shrink-0"
+              className="text-[11px] uppercase font-bold text-white bg-[#c53030] hover:bg-[#b02727] px-2 py-0.5 rounded-xl transition-colors cursor-pointer shrink-0"
             >
               Re-connect
             </button>
@@ -393,7 +392,7 @@ export const GithubRepoPicker: React.FC<GithubRepoPickerProps> = ({ onSelectRepo
                       onClick={() => {
                         onSelectRepo(repo.html_url, repo.name, repo.language);
                       }}
-                      className={`w-full text-left p-2.5 rounded-lg border transition-all flex justify-between items-center group cursor-pointer ${
+                      className={`w-full text-left p-2.5 rounded-xl border transition-all flex justify-between items-center group cursor-pointer ${
                         isSelected
                           ? 'border-[#c53030] bg-[#c53030]/15 shadow-[0_0_15px_rgba(197,48,48,0.25)] ring-1 ring-[#c53030]/40'
                           : 'border-zinc-800/80 bg-zinc-900/40 hover:border-zinc-650 hover:bg-zinc-850/60'
@@ -457,7 +456,7 @@ export const GithubRepoPicker: React.FC<GithubRepoPickerProps> = ({ onSelectRepo
         type="button"
         onClick={handleConnect}
         disabled={loading}
-        className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-zinc-200 hover:text-white transition-all bg-zinc-900 border border-zinc-750 px-4 py-3 rounded-lg hover:border-[#c53030]/60 hover:bg-zinc-800 w-full justify-center font-semibold shadow-sm cursor-pointer disabled:opacity-50"
+        className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-zinc-200 hover:text-white transition-all bg-zinc-900 border border-zinc-750 px-4 py-3 rounded-xl hover:border-[#c53030]/60 hover:bg-zinc-800 w-full justify-center font-semibold shadow-sm cursor-pointer disabled:opacity-50"
       >
         {loading ? <Loader2 className="w-4 h-4 animate-spin text-[#c53030]" /> : <GitBranch className="w-4 h-4" />}
         {loading ? 'Connecting to GitHub...' : 'Connect GitHub & Import Repo'}

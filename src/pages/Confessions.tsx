@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { db } from '../firebase';
 import { collection, addDoc, deleteDoc, doc, query, orderBy, limit, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { motion, AnimatePresence } from 'motion/react';
@@ -25,6 +25,62 @@ const COLORS = [
 ];
 
 const PROFANITY_REGEX = /fuck|shit|bitch|asshole|cunt|dick|pussy|whore|slut/i;
+
+const BatsAnimation: React.FC = React.memo(() => {
+  const [viewport, setViewport] = useState(() => ({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1200,
+    height: typeof window !== 'undefined' ? window.innerHeight : 800,
+  }));
+
+  useEffect(() => {
+    const handleResize = () => {
+      setViewport({
+        width: window.innerWidth,
+        height: window.innerHeight,
+      });
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const bats = useMemo(
+    () =>
+      Array.from({ length: 8 }, (_, i) => ({
+        id: i,
+        initialY: Math.random() * viewport.height * 0.85,
+        animateY: Math.random() * viewport.height * 0.85,
+        scale: Math.random() * 0.5 + 0.5,
+        duration: Math.random() * 8 + 6,
+        delay: Math.random() * 10,
+      })),
+    // Initialize bat flight paths once per mount so typing does not reset animations.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  return (
+    <div className="fixed inset-0 pointer-events-none z-[1] overflow-hidden" aria-hidden="true">
+      {bats.map((bat) => (
+        <motion.div
+          key={bat.id}
+          className="absolute"
+          initial={{ x: -100, y: bat.initialY, scale: bat.scale, opacity: 0 }}
+          animate={{ x: viewport.width + 100, y: bat.animateY, opacity: [0, 0.6, 0.6, 0] }}
+          transition={{ duration: bat.duration, repeat: Infinity, delay: bat.delay, ease: 'easeInOut' }}
+        >
+          <span
+            className="text-4xl grayscale opacity-30 drop-shadow-md inline-block"
+            style={{ transform: 'scaleX(-1)' }}
+          >
+            🦇
+          </span>
+        </motion.div>
+      ))}
+    </div>
+  );
+});
+
+BatsAnimation.displayName = 'BatsAnimation';
 
 export const Confessions: React.FC = () => {
   const { user, userProfile, loading: authLoading } = useAuth();
@@ -173,6 +229,9 @@ export const Confessions: React.FC = () => {
       {/* Fog effects */}
       <div className="fixed inset-0 pointer-events-none z-0 bg-gradient-to-t from-black/80 via-transparent to-black/40" />
 
+      {/* Flying Bats Background */}
+      <BatsAnimation />
+
       <div className="w-full max-w-2xl mx-auto mb-16 mt-8 relative z-10 text-center">
         <h1 className="text-4xl md:text-5xl font-bold font-serif text-white mb-4 tracking-widest uppercase drop-shadow-[0_0_15px_rgba(255,255,255,0.2)] border-b border-white/10 pb-6 inline-block">
           Confessions
@@ -211,7 +270,7 @@ export const Confessions: React.FC = () => {
             <button
               type="submit"
               disabled={!text.trim() || submitting}
-              className="w-full py-4 bg-zinc-900 border border-zinc-700 hover:border-[#c53030]/80 text-zinc-100 hover:text-white rounded-2xl font-mono uppercase tracking-widest hover:bg-zinc-800 hover:shadow-[0_0_25px_-5px_rgba(197,48,48,0.4)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 font-bold shadow-lg active:scale-[0.99] cursor-pointer"
+              className="w-full py-4 bg-zinc-900 border border-zinc-700 hover:border-[#c53030]/80 text-zinc-100 hover:text-white rounded-xl font-mono uppercase tracking-widest hover:bg-zinc-800 hover:shadow-[0_0_25px_-5px_rgba(197,48,48,0.4)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 font-bold shadow-lg active:scale-[0.99] cursor-pointer"
             >
               {submitting && <Loader2 className="w-5 h-5 animate-spin text-[#c53030]" />}
               Bury Confession
@@ -234,7 +293,7 @@ export const Confessions: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowAuthModal(true)}
-              className="w-full sm:w-auto px-8 py-3.5 bg-[#c53030] hover:bg-[#b02727] text-white rounded-2xl font-mono text-xs uppercase tracking-widest transition-all font-bold shadow-lg cursor-pointer"
+              className="w-full sm:w-auto px-8 py-3.5 bg-[#c53030] hover:bg-[#b02727] text-white rounded-xl font-mono text-xs uppercase tracking-widest transition-all font-bold shadow-lg cursor-pointer"
             >
               Sign In to Post Confession
             </button>
@@ -281,16 +340,16 @@ export const Confessions: React.FC = () => {
                     style={{
                       rotate: `${finalRotation}deg`,
                     }}
-                    className="p-4 sm:p-6 w-48 sm:w-64 flex flex-col justify-center items-center relative transform transition-all duration-500 hover:scale-[1.1] hover:!rotate-0 hover:z-30 group min-h-[160px]"
+                    className="p-4 sm:p-6 w-48 sm:w-64 max-w-full overflow-hidden flex flex-col justify-center items-center relative transform transition-all duration-500 hover:scale-[1.1] hover:!rotate-0 hover:z-30 group min-h-[160px]"
                   >
                     <div 
-                      className="animate-ghost-flicker flex flex-col justify-center items-center w-full h-full"
+                      className="animate-ghost-flicker flex flex-col justify-center items-center w-full min-w-0 h-full"
                       style={{ animationDelay: `${(index % 7) * 0.7}s` }}
                     >
                       {isMine && (
                         <button 
                           onClick={() => handleDelete(confession.id)}
-                          className="absolute top-1 right-1 p-2 bg-zinc-950/90 rounded-full text-zinc-300 hover:text-white hover:bg-red-950/80 transition-colors opacity-80 sm:opacity-0 group-hover:opacity-100 z-10 shadow-xl border border-zinc-700 hover:border-red-500/70 backdrop-blur-sm cursor-pointer"
+                          className="absolute top-1 right-1 p-2 bg-zinc-950/90 rounded-xl text-zinc-300 hover:text-white hover:bg-red-950/80 transition-colors opacity-80 sm:opacity-0 group-hover:opacity-100 z-10 shadow-xl border border-zinc-700 hover:border-red-500/70 backdrop-blur-sm cursor-pointer"
                           title="Delete your confession"
                           aria-label="Delete confession"
                         >
@@ -298,7 +357,7 @@ export const Confessions: React.FC = () => {
                         </button>
                       )}
                       
-                      <p className="font-['Averia_Serif_Libre'] text-base sm:text-lg leading-relaxed whitespace-pre-wrap break-words text-center text-zinc-300 opacity-80 drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)] mix-blend-lighten z-10 relative">
+                      <p className="font-['Averia_Serif_Libre'] text-base sm:text-lg leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] w-full min-w-0 text-center text-zinc-300 opacity-80 drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)] mix-blend-lighten z-10 relative">
                         {confession.text}
                       </p>
                       

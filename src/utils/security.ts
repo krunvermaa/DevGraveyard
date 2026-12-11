@@ -6,7 +6,7 @@
 const CONTROL_CHARS_REGEX = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 const SCRIPT_BLOCK_REGEX = /<script\b[^>]*>[\s\S]*?<\/script>/gi;
 const HTML_TAG_REGEX = /<\/?[a-z][^>]*>/gi;
-const DANGEROUS_URI_SCHEME_REGEX = /\b(?:javascript|vbscript|data\s*:\s*text\/html)\s*:/gi;
+const DANGEROUS_URI_SCHEME_REGEX = /\b(?:javascript|vbscript)\s*:|\bdata\s*:\s*text\/html\s*[,;:]/gi;
 const INLINE_EVENT_HANDLER_REGEX = /\bon[a-z]+\s*=/gi;
 
 /**

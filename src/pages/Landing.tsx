@@ -430,12 +430,12 @@ export const Landing: React.FC = () => {
 
         <div className="flex flex-wrap items-center justify-center gap-4">
           <Link to={user ? "/submit" : "/login"}>
-            <Button className="h-11 px-8 text-xs sm:text-sm font-mono uppercase tracking-widest bg-[#c53030] hover:bg-[#b02727] text-white cursor-pointer rounded-sm shadow-lg">
+            <Button className="h-11 px-8 text-xs sm:text-sm font-mono uppercase tracking-widest bg-[#c53030] hover:bg-[#b02727] text-white cursor-pointer rounded-xl shadow-lg">
               {user ? "Begin Burial Ritual" : "Enter the Graveyard"}
             </Button>
           </Link>
           <Link to="/cemetery">
-            <Button variant="secondary" className="h-11 px-6 text-xs sm:text-sm font-mono uppercase tracking-widest border-zinc-700 hover:border-zinc-500 cursor-pointer rounded-sm">
+            <Button variant="secondary" className="h-11 px-6 text-xs sm:text-sm font-mono uppercase tracking-widest border-zinc-700 hover:border-zinc-500 cursor-pointer rounded-xl">
               Explore the Cemetery
             </Button>
           </Link>

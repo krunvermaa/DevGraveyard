@@ -22,7 +22,7 @@ service cloud.firestore {
     function isValidGithubLink(link) {
       return link is string && (
         link == "" ||
-        (link.size() <= 500 && link.matches('^https?://(www\\.)?github\\.com/[a-zA-Z0-9_\\-\\.]+/[a-zA-Z0-9_\\-\\.]+/?$'))
+        (link.size() <= 500 && link.matches('^https?://(www\\.)?github\\.com/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+/?$'))
       );
     }
 
@@ -40,10 +40,12 @@ service cloud.firestore {
              data.lesson_learned is string && data.lesson_learned.size() <= 5000 &&
              data.created_at is string && data.created_at.size() > 0 && data.created_at.size() <= 64 &&
              (!data.keys().hasAny(["github_link"]) || isValidGithubLink(data.github_link)) &&
-             (!data.keys().hasAny(["tech_stack"]) || (data.tech_stack is list && data.tech_stack.size() <= 20)) &&
+             (!data.keys().hasAny(["tech_stack"]) || (data.tech_stack is string && data.tech_stack.size() <= 300) || (data.tech_stack is list && data.tech_stack.size() <= 20)) &&
              (!data.keys().hasAny(["lived_for"]) || (data.lived_for is string && data.lived_for.size() <= 100)) &&
              (!data.keys().hasAny(["is_anonymous"]) || data.is_anonymous is bool) &&
-             (!data.get('is_anonymous', false) || !data.keys().hasAny(['user_name', 'user_avatar']));
+             (!data.get('is_anonymous', false) || !data.keys().hasAny(['user_name', 'user_avatar'])) &&
+             (!data.keys().hasAny(["user_name"]) || (data.user_name is string && data.user_name.size() <= 100)) &&
+             (!data.keys().hasAny(["user_avatar"]) || (data.user_avatar is string && data.user_avatar.size() <= 1000));
     }
 
     // Check if the current user owns this grave

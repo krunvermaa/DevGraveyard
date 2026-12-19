@@ -172,7 +172,7 @@ export const submitGrave = async (data: GraveFormData, _userId?: string, userNam
   let safeGithubLink = '';
   if (rawGithubLink) {
     const validatedUrl = sanitizeSafeUrl(rawGithubLink);
-    if (!validatedUrl || !isValidGithubRepoUrl(validatedUrl)) {
+    if (!validatedUrl || validatedUrl.length > 500 || !isValidGithubRepoUrl(validatedUrl)) {
       throw new Error("Only valid GitHub repository links (e.g. https://github.com/username/repository) are permitted in the cemetery.");
     }
     safeGithubLink = validatedUrl;
@@ -180,10 +180,11 @@ export const submitGrave = async (data: GraveFormData, _userId?: string, userNam
 
   const isAnonymous = Boolean(data.is_anonymous);
   const cleanUserName = !isAnonymous && userName ? sanitizeText(userName, 50) : '';
-  const cleanUserAvatar =
+  const rawUserAvatar =
     !isAnonymous && userAvatar
       ? (userAvatar.startsWith('/avatars/') ? userAvatar : sanitizeSafeUrl(userAvatar))
       : null;
+  const cleanUserAvatar = rawUserAvatar && rawUserAvatar.length <= 1000 ? rawUserAvatar : null;
 
   const newGraveData = {
     project_name: projectName,
@@ -201,7 +202,23 @@ export const submitGrave = async (data: GraveFormData, _userId?: string, userNam
     ...(cleanUserAvatar ? { user_avatar: cleanUserAvatar } : {}),
   };
 
-  const docRef = await addDoc(collection(db, GRAVES_COLLECTION), newGraveData);
+  let docRef;
+  try {
+    docRef = await addDoc(collection(db, GRAVES_COLLECTION), newGraveData);
+  } catch (error: any) {
+    const code = error?.code || '';
+    if (code === 'permission-denied') {
+      throw new Error("Permission denied while burying this project. Make sure you are signed in and Firestore rules are deployed.");
+    }
+    if (code === 'unauthenticated') {
+      throw new Error("Your session has expired. Please sign in again to bury this project.");
+    }
+    if (code === 'unavailable') {
+      throw new Error("Unable to reach the cemetery database. Please check your connection and try again.");
+    }
+    throw error;
+  }
+
   invalidateGraveCache(docRef.id);
 
   return normalizeGrave(docRef.id, newGraveData);

@@ -47,7 +47,7 @@ export const GithubRepoPicker: React.FC<GithubRepoPickerProps> = ({ onSelectRepo
   // Initialize from localStorage for zero-flash initial render
   const [token, setToken] = useState<string | null>(() => {
     try {
-      return localStorage.getItem(STORAGE_KEY_GH_TOKEN);
+      return sessionStorage.getItem(STORAGE_KEY_GH_TOKEN);
     } catch {
       return null;
     }
@@ -80,6 +80,7 @@ export const GithubRepoPicker: React.FC<GithubRepoPickerProps> = ({ onSelectRepo
 
   const handleDisconnect = useCallback(() => {
     try {
+      sessionStorage.removeItem(STORAGE_KEY_GH_TOKEN);
       localStorage.removeItem(STORAGE_KEY_GH_TOKEN);
       localStorage.removeItem(STORAGE_KEY_GH_USERNAME);
       localStorage.removeItem(STORAGE_KEY_GH_REPOS_CACHE);
@@ -157,7 +158,7 @@ export const GithubRepoPicker: React.FC<GithubRepoPickerProps> = ({ onSelectRepo
 
   // Automatically sync repositories on mount if token is stored
   useEffect(() => {
-    const savedToken = localStorage.getItem(STORAGE_KEY_GH_TOKEN);
+    const savedToken = sessionStorage.getItem(STORAGE_KEY_GH_TOKEN);
     if (savedToken) {
       const hasCachedRepos = repos.length > 0;
       syncRepos(savedToken, !hasCachedRepos);
@@ -239,7 +240,8 @@ export const GithubRepoPicker: React.FC<GithubRepoPickerProps> = ({ onSelectRepo
 
       if (ghToken) {
         try {
-          localStorage.setItem(STORAGE_KEY_GH_TOKEN, ghToken);
+          sessionStorage.setItem(STORAGE_KEY_GH_TOKEN, ghToken);
+          localStorage.removeItem(STORAGE_KEY_GH_TOKEN);
         } catch {}
         setToken(ghToken);
         if (ghUsername) {

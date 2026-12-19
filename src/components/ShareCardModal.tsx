@@ -76,13 +76,24 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedSnippet, setCopiedSnippet] = useState(false);
   const [copiedImage, setCopiedImage] = useState(false);
-  const [shareStatus, setShareStatus] = useState<string | null>(null);
+  const [shareFeedback, setShareFeedback] = useState<{
+    message: string;
+    fallbackUrl?: string;
+    fallbackLabel?: string;
+    tone?: 'success' | 'info' | 'error';
+  } | null>(null);
   const [canNativeShare, setCanNativeShare] = useState(false);
+  const statusTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       setCanNativeShare(true);
     }
+    return () => {
+      if (statusTimeoutRef.current !== null) {
+        window.clearTimeout(statusTimeoutRef.current);
+      }
+    };
   }, []);
 
   const exportCardRef = useRef<HTMLDivElement>(null);
@@ -90,13 +101,13 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   const currentTheme = THEMES[theme];
   const score = calculateGraveScore(grave);
 
-  const isOwner = Boolean(user?.uid && grave.user_id && user.uid === grave.user_id);
+  const isAnonymous = Boolean(grave.is_anonymous);
+  const isOwner = Boolean(!isAnonymous && user?.uid && grave.user_id && user.uid === grave.user_id);
 
-  const qrUrl = typeof window !== 'undefined' 
+  const qrUrl = typeof window !== 'undefined'
     ? `${window.location.origin}/#/grave/${grave.id}`
     : `https://dev-graveyard.vercel.app/#/grave/${grave.id}`;
 
-  const isAnonymous = Boolean(grave.is_anonymous);
   const ownerDisplay = isAnonymous
     ? 'Anonymous Builder'
     : `@${graveOwnerUsername || grave.user_name || 'Unknown Developer'}`;
@@ -147,27 +158,56 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   const generateBlob = async (): Promise<Blob | null> => {
     if (!exportCardRef.current) return null;
     try {
-      // Ensure fonts are fully loaded
-      if (document.fonts) {
-        await document.fonts.ready;
+      // Ensure fonts are fully loaded without letting a font error abort rendering
+      if (document.fonts && document.fonts.ready) {
+        try {
+          await document.fonts.ready;
+        } catch {
+          // Proceed with fallback fonts
+        }
       }
-      
+
       const canvas = await html2canvas(exportCardRef.current, {
         scale: 2, // 2x retina crisp rendering
         backgroundColor: currentTheme.bgHex,
         useCORS: true,
+        allowTaint: false,
         logging: false,
         scrollX: 0,
         scrollY: 0,
       });
 
-      return new Promise<Blob | null>((resolve) => {
-        canvas.toBlob((blob) => resolve(blob), 'image/png', 1.0);
+      return await new Promise<Blob | null>((resolve) => {
+        try {
+          canvas.toBlob((blob) => resolve(blob), 'image/png', 1.0);
+        } catch (blobErr) {
+          console.error('Canvas toBlob failed (possible CORS taint)', blobErr);
+          resolve(null);
+        }
       });
     } catch (err) {
       console.error('Failed to render memorial card', err);
       return null;
     }
+  };
+
+  const showTemporaryStatus = (
+    message: string,
+    options?: { fallbackUrl?: string; fallbackLabel?: string; tone?: 'success' | 'info' | 'error'; durationMs?: number }
+  ) => {
+    if (statusTimeoutRef.current !== null) {
+      window.clearTimeout(statusTimeoutRef.current);
+    }
+    setShareFeedback({
+      message,
+      fallbackUrl: options?.fallbackUrl,
+      fallbackLabel: options?.fallbackLabel,
+      tone: options?.tone ?? 'success',
+    });
+    statusTimeoutRef.current = window.setTimeout(() => {
+      setShareFeedback(null);
+      statusTimeoutRef.current = null;
+    }, options?.durationMs ?? 8000);
   };
 
   const handleDownload = async () => {
@@ -178,180 +218,118 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
 
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      const safeProjectName = grave.project_name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const safeProjectName = grave.project_name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project';
       link.download = `${safeProjectName}-memorial.png`;
       link.href = url;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      // Delay revoking so Safari/iOS finishes reading the blob URL
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showTemporaryStatus('Memorial card PNG downloaded!', { tone: 'success', durationMs: 4000 });
       trackCardShared('download_png', { grave_id: grave.id, format, theme });
     } catch (err) {
       console.error('Download error:', err);
-      alert('Could not download image. You can copy the memorial text snippet below.');
+      showTemporaryStatus(
+        'Could not render card image in this browser. Try "Copy Snippet" or "Copy Link" instead.',
+        { tone: 'error', durationMs: 6000 }
+      );
     } finally {
       setIsExporting(false);
     }
   };
 
   const handleCopyLink = async () => {
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(qrUrl);
-      } else {
-        const textarea = document.createElement('textarea');
-        textarea.value = qrUrl;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
-      }
+    const ok = await copyTextToClipboard(qrUrl);
+    if (ok) {
       setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2500);
+      window.setTimeout(() => setCopiedLink(false), 2500);
+      showTemporaryStatus('Direct memorial link copied to clipboard.', { tone: 'success', durationMs: 3500 });
       trackCardShared('copy_link', { grave_id: grave.id, format, theme });
-    } catch (err) {
-      console.error('Copy link error:', err);
+    } else {
+      showTemporaryStatus('Could not copy link automatically. Please copy it from your browser address bar.', {
+        tone: 'error',
+        durationMs: 5000,
+      });
     }
-  };
-
-  const showTemporaryStatus = (message: string) => {
-    setShareStatus(message);
-    setTimeout(() => setShareStatus(null), 5000);
   };
 
   const generateMemorialImageFile = async (): Promise<{ blob: Blob; file: File; filename: string } | null> => {
     const blob = await generateBlob();
     if (!blob) return null;
-    const safeProjectName = grave.project_name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'project';
+    const safeProjectName = grave.project_name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project';
     const filename = `${safeProjectName}-memorial.png`;
     const file = new File([blob], filename, { type: 'image/png' });
     return { blob, file, filename };
   };
 
-  const triggerDownloadAndClipboard = async (blob: Blob, filename: string): Promise<boolean> => {
-    let copiedToClipboard = false;
-    try {
-      if (navigator.clipboard && 'write' in navigator.clipboard && typeof ClipboardItem !== 'undefined') {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        copiedToClipboard = true;
-      }
-    } catch {
-      // Clipboard image write may be blocked if document loses focus; download still succeeds
+  const buildTwitterShareText = (): string => {
+    // Reserve space for X's 23-char t.co URL + separator so total stays safely within 280 chars
+    const MAX_TEXT_LEN = 250;
+    const lead = isOwner
+      ? `I buried "${grave.project_name}" in @devgraveyard_og 🪦`
+      : `Found "${grave.project_name}" in @devgraveyard_og 🪦`;
+    const causeLine = `Cause: ${grave.cause_of_death}`;
+    const suffix = '\n\nPay respects:';
+    const prefix = `${lead}\n\n${causeLine}\n`;
+    const remaining = MAX_TEXT_LEN - prefix.length - suffix.length - 2; // 2 for quotes
+    const lesson = (grave.lesson_learned || '').trim().replace(/\s+/g, ' ');
+
+    if (remaining >= 20 && lesson.length > 0) {
+      const excerpt = lesson.length > remaining
+        ? `${lesson.slice(0, Math.max(1, remaining - 1)).trimEnd()}…`
+        : lesson;
+      return `${prefix}"${excerpt}"${suffix}`;
     }
 
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.download = filename;
-    link.href = url;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    return copiedToClipboard;
+    const compact = `${lead}\n\n${causeLine}${suffix}`;
+    return compact.length <= MAX_TEXT_LEN
+      ? compact
+      : `${compact.slice(0, MAX_TEXT_LEN - 1).trimEnd()}…`;
   };
 
-  const handleShareTwitter = async () => {
-    const lessonExcerpt = grave.lesson_learned.length > 100
-      ? `${grave.lesson_learned.slice(0, 100)}...`
-      : grave.lesson_learned;
-    const xLead = isOwner
-      ? `I have buried "${grave.project_name}" in the @devgraveyard_og Cemetery 🪦`
-      : `I found "${grave.project_name}" in the @devgraveyard_og Cemetery 🪦`;
-    const xText = `${xLead}\n\nCause of death: ${grave.cause_of_death}\n"${lessonExcerpt}"\n\nPay your respects:`;
+  const handleShareTwitter = () => {
+    const xText = buildTwitterShareText();
+    const shareUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(qrUrl)}`;
 
-    setIsExporting(true);
-    try {
-      const imageAsset = await generateMemorialImageFile();
-      if (
-        imageAsset &&
-        typeof navigator !== 'undefined' &&
-        typeof navigator.share === 'function' &&
-        typeof navigator.canShare === 'function' &&
-        navigator.canShare({ files: [imageAsset.file] })
-      ) {
-        try {
-          await navigator.share({
-            files: [imageAsset.file],
-            title: `${grave.project_name} | DevGraveyard Memorial`,
-            text: xText,
-            url: qrUrl,
-          });
-          trackCardShared('x', { grave_id: grave.id, format, theme });
-          return;
-        } catch (err: any) {
-          if (err?.name === 'AbortError') return;
-        }
+    // MUST stay synchronous inside the click handler (no await before window.open) so popup blockers don't kill it
+    window.open(shareUrl, '_blank', 'noopener,noreferrer,width=600,height=550');
+    trackCardShared('x', { grave_id: grave.id, format, theme });
+
+    showTemporaryStatus(
+      'X composer opened! Tip: use "Download Card" or "Copy Image" below to attach the memorial PNG.',
+      {
+        fallbackUrl: shareUrl,
+        fallbackLabel: "Didn't open? Open X directly →",
+        tone: 'info',
+        durationMs: 10000,
       }
-
-      if (imageAsset) {
-        const copied = await triggerDownloadAndClipboard(imageAsset.blob, imageAsset.filename);
-        showTemporaryStatus(
-          copied
-            ? 'Memorial card PNG downloaded & copied — paste or attach it to your X post.'
-            : 'Memorial card PNG downloaded — attach it to your X post.'
-        );
-      }
-
-      const shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(qrUrl)}`;
-      window.open(shareUrl, '_blank', 'noopener,noreferrer,width=600,height=500');
-      trackCardShared('x', { grave_id: grave.id, format, theme });
-    } finally {
-      setIsExporting(false);
-    }
+    );
   };
 
-  const handleShareLinkedIn = async () => {
+  const handleShareLinkedIn = () => {
     const linkedInShareText = `${baseShareLead}\n\nLesson Learned: "${grave.lesson_learned}"`;
     const fullLinkedInText = `${linkedInShareText}\n\n${qrUrl}`;
+    const shareUrl = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(fullLinkedInText)}`;
 
-    setIsExporting(true);
-    try {
-      // Mobile LinkedIn often drops `text` when sharing image files via navigator.share;
-      // copy the full dynamic text + URL to clipboard beforehand so the user can paste it.
-      const copiedText = await copyTextToClipboard(fullLinkedInText);
-      if (copiedText) {
-        showTemporaryStatus('Share text copied to clipboard — paste it if LinkedIn does not pre-fill it.');
-      }
+    // Open synchronously first (no await before window.open) to preserve user gesture activation
+    window.open(shareUrl, '_blank', 'noopener,noreferrer,width=600,height=650');
+    trackCardShared('linkedin', { grave_id: grave.id, format, theme });
 
-      const imageAsset = await generateMemorialImageFile();
-      if (
-        imageAsset &&
-        typeof navigator !== 'undefined' &&
-        typeof navigator.share === 'function' &&
-        typeof navigator.canShare === 'function' &&
-        navigator.canShare({ files: [imageAsset.file] })
-      ) {
-        try {
-          await navigator.share({
-            files: [imageAsset.file],
-            title: `${grave.project_name} | DevGraveyard Memorial`,
-            text: fullLinkedInText,
-            url: qrUrl,
-          });
-          trackCardShared('linkedin', { grave_id: grave.id, format, theme });
-          return;
-        } catch (err: any) {
-          if (err?.name === 'AbortError') return;
+    // Non-blocking clipboard copy so users can paste if LinkedIn doesn't pre-fill the text
+    void copyTextToClipboard(fullLinkedInText).then((copiedText) => {
+      showTemporaryStatus(
+        copiedText
+          ? 'LinkedIn composer opened & post text copied to clipboard (paste if needed). Attach the PNG via "Download Card" or "Copy Image".'
+          : 'LinkedIn composer opened! Tip: use "Copy Snippet" if text is not pre-filled, or "Download Card" to attach the PNG.',
+        {
+          fallbackUrl: shareUrl,
+          fallbackLabel: "Didn't open? Open LinkedIn directly →",
+          tone: 'info',
+          durationMs: 10000,
         }
-      }
-
-      if (imageAsset) {
-        const copiedImg = await triggerDownloadAndClipboard(imageAsset.blob, imageAsset.filename);
-        showTemporaryStatus(
-          copiedImg
-            ? 'Memorial card PNG downloaded & copied (and post text copied to clipboard) — attach it to your LinkedIn post.'
-            : 'Memorial card PNG downloaded & post text copied to clipboard — attach the image to your LinkedIn post.'
-        );
-      }
-
-      const shareUrl = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(fullLinkedInText)}`;
-      window.open(shareUrl, '_blank', 'noopener,noreferrer,width=600,height=650');
-      trackCardShared('linkedin', { grave_id: grave.id, format, theme });
-    } finally {
-      setIsExporting(false);
-    }
+      );
+    });
   };
 
   const handleNativeShare = async () => {
@@ -403,14 +381,23 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
           new ClipboardItem({ 'image/png': blob })
         ]);
         setCopiedImage(true);
-        setTimeout(() => setCopiedImage(false), 2500);
+        window.setTimeout(() => setCopiedImage(false), 2500);
+        showTemporaryStatus('Memorial card PNG copied to clipboard!', { tone: 'success', durationMs: 3500 });
         trackCardShared('copy_image', { grave_id: grave.id, format, theme });
       } else {
-        handleCopySnippet();
+        await handleCopySnippet();
+        showTemporaryStatus('Image clipboard is not supported here — copied the text snippet instead.', {
+          tone: 'info',
+          durationMs: 5000,
+        });
       }
     } catch (err) {
       console.warn('Clipboard write image failed, falling back to snippet', err);
-      handleCopySnippet();
+      await handleCopySnippet();
+      showTemporaryStatus('Could not copy image to clipboard — copied the text snippet instead.', {
+        tone: 'info',
+        durationMs: 5000,
+      });
     } finally {
       setIsExporting(false);
     }
@@ -424,24 +411,14 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
       `Laid to rest by ${ownerDisplay}\n` +
       `Pay your respects: ${qrUrl}`;
 
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(snippet);
-      } else {
-        const textarea = document.createElement('textarea');
-        textarea.value = snippet;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
-      }
+    const ok = await copyTextToClipboard(snippet);
+    if (ok) {
       setCopiedSnippet(true);
-      setTimeout(() => setCopiedSnippet(false), 2000);
+      window.setTimeout(() => setCopiedSnippet(false), 2000);
+      showTemporaryStatus('Memorial snippet copied to clipboard.', { tone: 'success', durationMs: 3500 });
       trackCardShared('copy_snippet', { grave_id: grave.id, format, theme });
-    } catch (err) {
-      console.error('Copy text error:', err);
+    } else {
+      showTemporaryStatus('Could not copy snippet automatically.', { tone: 'error', durationMs: 4000 });
     }
   };
 
@@ -663,9 +640,28 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
             )}
           </div>
 
-          {shareStatus && (
-            <div className="text-[11px] font-mono text-emerald-300 bg-emerald-950/50 border border-emerald-800/70 px-3 py-2 rounded-xl">
-              {shareStatus}
+          {shareFeedback && (
+            <div
+              role="status"
+              className={`text-[11px] font-mono px-3 py-2 rounded-xl border flex flex-wrap items-center justify-between gap-2 ${
+                shareFeedback.tone === 'error'
+                  ? 'text-red-300 bg-red-950/50 border-red-800/70'
+                  : shareFeedback.tone === 'info'
+                    ? 'text-zinc-200 bg-zinc-900/80 border-zinc-700'
+                    : 'text-emerald-300 bg-emerald-950/50 border-emerald-800/70'
+              }`}
+            >
+              <span>{shareFeedback.message}</span>
+              {shareFeedback.fallbackUrl && (
+                <a
+                  href={shareFeedback.fallbackUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-red-300 hover:text-white underline underline-offset-2 shrink-0 font-semibold"
+                >
+                  {shareFeedback.fallbackLabel || 'Open directly →'}
+                </a>
+              )}
             </div>
           )}
 

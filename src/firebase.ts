@@ -80,4 +80,14 @@ export const loginWithGoogle = async () => {
   return signInWithPopup(auth, googleProvider);
 };
 
-export const logout = () => signOut(auth);
+export const logout = () => {
+  try {
+    sessionStorage.removeItem('devgraveyard_gh_token');
+    sessionStorage.removeItem('devgraveyard_gh_username');
+    localStorage.removeItem('devgraveyard_gh_token');
+    localStorage.removeItem('devgraveyard_gh_username');
+  } catch {
+    // Ignore storage access errors in restricted browser contexts
+  }
+  return signOut(auth);
+};

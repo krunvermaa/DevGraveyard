@@ -41,8 +41,13 @@ function collectFiles(dirPath, extensions = new Set(['.ts', '.tsx', '.js', '.jsx
 function checkHardcodedSecrets() {
   const secretPatterns = [
     { name: 'Google/Firebase API key', regex: /\bAIza[0-9A-Za-z_-]{20,}/g },
-    { name: 'GitHub PAT', regex: /\bghp_[0-9A-Za-z]{20,}/g },
+    { name: 'GitHub classic PAT', regex: /\bghp_[0-9A-Za-z]{20,}/g },
+    { name: 'GitHub OAuth token', regex: /\bgho_[0-9A-Za-z]{20,}/g },
+    { name: 'GitHub fine-grained PAT', regex: /\bgithub_pat_[0-9A-Za-z_]{20,}/g },
     { name: 'OpenAI/Secret key', regex: /\bsk-[0-9A-Za-z]{20,}/g },
+    { name: 'Private key block', regex: /-----BEGIN [A-Z ]*PRIVATE KEY-----/g },
+    { name: 'Slack bot token', regex: /\bxoxb-[0-9A-Za-z-]{10,}/g },
+    { name: 'AWS access key ID', regex: /\bAKIA[0-9A-Z]{16}\b/g },
   ];
 
   const files = [
@@ -206,6 +211,7 @@ function checkVercelHeaders() {
       'X-Content-Type-Options',
       'Strict-Transport-Security',
       'Referrer-Policy',
+      'Permissions-Policy',
     ];
 
     const missing = requiredHeaders.filter((key) => !headerKeys.has(key));
@@ -273,6 +279,11 @@ function checkSecurityUtils() {
     const dataTextResult = sanitizeText('data:text/html,<script>alert(1)</script>');
     if (dataTextResult.toLowerCase().includes('data:text/html') || dataTextResult.includes('<script>')) {
       errors.push(`sanitizeText failed on data:text/html: "${dataTextResult}"`);
+    }
+
+    const svgDataTextResult = sanitizeText('data:image/svg+xml,<svg onload=alert(1)>');
+    if (svgDataTextResult.toLowerCase().includes('data:image/svg+xml') || svgDataTextResult.includes('<svg')) {
+      errors.push(`sanitizeText failed on data:image/svg+xml: "${svgDataTextResult}"`);
     }
 
     if (sanitizeSafeUrl('javascript:alert(1)') !== null) {

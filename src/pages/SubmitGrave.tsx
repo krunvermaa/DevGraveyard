@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CauseOfDeath, GraveFormData, Grave } from '../types';
 import { submitGrave } from '../services/graveService';
@@ -11,7 +11,7 @@ import { Button } from '../components/ui/Button';
 import { GraveCard } from '../components/GraveCard';
 import { useAuth } from '../contexts/AuthContext';
 import { GithubRepoPicker } from "../components/GithubRepoPicker";
-import { ArrowRight, ArrowLeft, Check } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Check, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 type SubmissionState = 'idle' | 'burying' | 'soul-rising' | 'complete';
@@ -36,14 +36,35 @@ export const SubmitGrave: React.FC = () => {
   });
 
   const [errors, setErrors] = useState<Partial<Record<keyof GraveFormData, string>>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const isSubmittingRef = useRef(false);
+  const timersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach(id => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
+
+  const scheduleTimer = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter(t => t !== id);
+      fn();
+    }, ms);
+    timersRef.current.push(id);
+  };
 
   const validateStep1 = () => {
     const newErrors: Partial<Record<keyof GraveFormData, string>> = {};
-    if (!formData.project_name.trim()) {
+    const trimmedName = formData.project_name.trim();
+    if (!trimmedName) {
       newErrors.project_name = "Project name is required for the tombstone inscription.";
+    } else if (trimmedName.length > 100) {
+      newErrors.project_name = "Project name must be 100 characters or fewer.";
     }
     if (formData.github_link && formData.github_link.trim() !== '') {
-      if (!isValidGithubRepoUrl(formData.github_link.trim())) {
+      if (formData.github_link.trim().length > 500 || !isValidGithubRepoUrl(formData.github_link.trim())) {
         newErrors.github_link = "Please provide a valid GitHub repo URL (e.g. https://github.com/user/repo).";
       }
     }
@@ -56,11 +77,20 @@ export const SubmitGrave: React.FC = () => {
 
   const validateStep2 = () => {
     const newErrors: Partial<Record<keyof GraveFormData, string>> = {};
-    if (!getEffectiveCause()) {
+    const effectiveCause = getEffectiveCause();
+    if (!effectiveCause) {
       newErrors.cause_of_death =
         selectedCause === CauseOfDeath.OTHER
           ? "Please enter your custom cause of death."
           : "Please specify a cause of death for the autopsy.";
+    } else if (effectiveCause.length > 100) {
+      newErrors.cause_of_death = "Cause of death must be 100 characters or fewer.";
+    }
+    if (formData.lived_for && formData.lived_for.trim().length > 100) {
+      newErrors.lived_for = "Lifespan duration must be 100 characters or fewer.";
+    }
+    if (formData.tech_stack && formData.tech_stack.trim().length > 300) {
+      newErrors.tech_stack = "Tech stack must be 300 characters or fewer.";
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -68,24 +98,41 @@ export const SubmitGrave: React.FC = () => {
 
   const validateAll = () => {
     const newErrors: Partial<Record<keyof GraveFormData, string>> = {};
-    if (!formData.project_name.trim()) newErrors.project_name = "Required for inscription.";
-    if (!getEffectiveCause()) {
+    const trimmedName = formData.project_name.trim();
+    const effectiveCause = getEffectiveCause();
+    const trimmedLesson = formData.lesson_learned.trim();
+
+    if (!trimmedName) newErrors.project_name = "Required for inscription.";
+    else if (trimmedName.length > 100) newErrors.project_name = "Project name must be 100 characters or fewer.";
+
+    if (!effectiveCause) {
       newErrors.cause_of_death =
         selectedCause === CauseOfDeath.OTHER
           ? "Please enter your custom cause of death."
           : "Please specify a cause of death for the autopsy.";
+    } else if (effectiveCause.length > 100) {
+      newErrors.cause_of_death = "Cause of death must be 100 characters or fewer.";
     }
-    if (!formData.lesson_learned.trim()) newErrors.lesson_learned = "Please share what happened.";
-    if (formData.lesson_learned.trim().length < 10) newErrors.lesson_learned = "Elaborate slightly more (at least 10 characters).";
-    
+
+    if (formData.lived_for && formData.lived_for.trim().length > 100) {
+      newErrors.lived_for = "Lifespan duration must be 100 characters or fewer.";
+    }
+    if (formData.tech_stack && formData.tech_stack.trim().length > 300) {
+      newErrors.tech_stack = "Tech stack must be 300 characters or fewer.";
+    }
+
+    if (!trimmedLesson) newErrors.lesson_learned = "Please share what happened.";
+    else if (trimmedLesson.length < 10) newErrors.lesson_learned = "Elaborate slightly more (at least 10 characters).";
+    else if (trimmedLesson.length > 5000) newErrors.lesson_learned = "Lesson learned must be 5000 characters or fewer.";
+
     if (formData.github_link && formData.github_link.trim() !== '') {
-      if (!isValidGithubRepoUrl(formData.github_link.trim())) {
+      if (formData.github_link.trim().length > 500 || !isValidGithubRepoUrl(formData.github_link.trim())) {
         newErrors.github_link = "Only valid GitHub repository links are permitted.";
       }
     }
 
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return newErrors;
   };
 
   const handleNextStep = () => {
@@ -104,10 +151,20 @@ export const SubmitGrave: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateAll()) {
-      if (!formData.project_name.trim()) setCurrentStep(1);
-      else if (!getEffectiveCause()) setCurrentStep(2);
-      else if (!formData.lesson_learned.trim() || formData.lesson_learned.trim().length < 10) setCurrentStep(3);
+    if (submissionState !== 'idle' || isSubmittingRef.current) return;
+
+    setSubmitError(null);
+
+    if (!user) {
+      setSubmitError("You must be signed in to bury a project in the cemetery.");
+      return;
+    }
+
+    const validationErrors = validateAll();
+    if (Object.keys(validationErrors).length > 0) {
+      if (validationErrors.project_name || validationErrors.github_link) setCurrentStep(1);
+      else if (validationErrors.cause_of_death || validationErrors.lived_for || validationErrors.tech_stack) setCurrentStep(2);
+      else if (validationErrors.lesson_learned) setCurrentStep(3);
       return;
     }
 
@@ -117,14 +174,15 @@ export const SubmitGrave: React.FC = () => {
     };
 
     // Start Burial Animation Sequence
+    isSubmittingRef.current = true;
     setSubmissionState('burying');
     
     try {
       await submitGrave(
         submissionData, 
-        user?.uid, 
+        user.uid, 
         userProfile?.username || undefined,
-        userProfile?.photoURL || user?.photoURL || undefined
+        userProfile?.photoURL || user.photoURL || undefined
       );
 
       // Anonymous analytics tracking
@@ -134,15 +192,15 @@ export const SubmitGrave: React.FC = () => {
       });
       
       // Step 2: Transition to soul rising after grave descends (2.5s)
-      setTimeout(() => {
+      scheduleTimer(() => {
         setSubmissionState('soul-rising');
         
         // Step 3: Transition to completion after soul rises (3.5s)
-        setTimeout(() => {
+        scheduleTimer(() => {
           setSubmissionState('complete');
           
           // Step 4: Navigate away after reading completion message (2.5s)
-          setTimeout(() => {
+          scheduleTimer(() => {
             navigate('/cemetery');
           }, 2500);
         }, 3500);
@@ -155,8 +213,9 @@ export const SubmitGrave: React.FC = () => {
         setErrors(prev => ({ ...prev, github_link: msg }));
         setCurrentStep(1);
       } else {
-        setErrors(prev => ({ ...prev, project_name: msg }));
+        setSubmitError(msg);
       }
+      isSubmittingRef.current = false;
       setSubmissionState('idle');
     }
   };
@@ -310,6 +369,15 @@ export const SubmitGrave: React.FC = () => {
 
       {/* Main Burial Form */}
       <form onSubmit={handleSubmit} className="space-y-6 bg-zinc-950/70 p-5 sm:p-8 rounded-2xl border border-zinc-800/80 shadow-2xl backdrop-blur-sm relative">
+        {submitError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 p-3.5 rounded-xl bg-red-950/40 border border-red-800/70 text-red-200 text-xs font-mono"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
+            <span>{submitError}</span>
+          </div>
+        )}
         
         {/* STEP 1: PROJECT IDENTITY */}
         {currentStep === 1 && (
@@ -341,6 +409,7 @@ export const SubmitGrave: React.FC = () => {
                 if (errors.project_name) setErrors(prev => ({ ...prev, project_name: undefined }));
               }}
               error={errors.project_name}
+              maxLength={100}
               autoFocus
             />
 
@@ -461,7 +530,12 @@ export const SubmitGrave: React.FC = () => {
                 label="LIFESPAN DURATION"
                 placeholder="e.g. 3 months, 2 weekends, 1 hackathon"
                 value={formData.lived_for}
-                onChange={e => setFormData({ ...formData, lived_for: e.target.value })}
+                onChange={e => {
+                  setFormData({ ...formData, lived_for: e.target.value });
+                  if (errors.lived_for) setErrors(prev => ({ ...prev, lived_for: undefined }));
+                }}
+                error={errors.lived_for}
+                maxLength={100}
               />
             </div>
 
@@ -489,7 +563,12 @@ export const SubmitGrave: React.FC = () => {
               label="TECHNOLOGY STACK (COMMA-SEPARATED)"
               placeholder="e.g. React, Next.js, Rust, Firebase, PostgreSQL, Tailwind"
               value={formData.tech_stack}
-              onChange={e => setFormData({ ...formData, tech_stack: e.target.value })}
+              onChange={e => {
+                setFormData({ ...formData, tech_stack: e.target.value });
+                if (errors.tech_stack) setErrors(prev => ({ ...prev, tech_stack: undefined }));
+              }}
+              error={errors.tech_stack}
+              maxLength={300}
             />
 
             <div className="pt-4 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
@@ -550,6 +629,7 @@ export const SubmitGrave: React.FC = () => {
                   if (errors.lesson_learned) setErrors(prev => ({ ...prev, lesson_learned: undefined }));
                 }}
                 error={errors.lesson_learned}
+                maxLength={5000}
                 rows={4}
               />
               <p className="text-[11px] font-mono text-zinc-500">

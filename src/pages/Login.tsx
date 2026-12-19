@@ -64,10 +64,12 @@ export const Login: React.FC = () => {
         try {
           const credential = GithubAuthProvider.credentialFromResult(result);
           if (credential?.accessToken) {
-            localStorage.setItem('devgraveyard_gh_token', credential.accessToken);
+            sessionStorage.setItem('devgraveyard_gh_token', credential.accessToken);
+            localStorage.removeItem('devgraveyard_gh_token');
             const info = getAdditionalUserInfo(result);
             if (info?.username) {
-              localStorage.setItem('devgraveyard_gh_username', info.username);
+              sessionStorage.setItem('devgraveyard_gh_username', info.username);
+              localStorage.removeItem('devgraveyard_gh_username');
             }
           }
         } catch (tokenErr) {

@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { SharedGravesViewer } from '../components/SharedGravesViewer';
-import { GraveModal } from '../components/GraveModal';
-import { DispatchGraveModal } from '../components/DispatchGraveModal';
+import { SharedGravesViewer } from '../components/grave/SharedGravesViewer';
+import { GraveModal } from '../components/modals/GraveModal';
+import { DispatchGraveModal } from '../components/modals/DispatchGraveModal';
 import { getDoc, doc } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db } from '../config/firebase';
 import { Grave } from '../types';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertCircle, CheckCircle2, X } from 'lucide-react';

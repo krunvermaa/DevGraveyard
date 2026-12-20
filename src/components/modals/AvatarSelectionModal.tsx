@@ -3,15 +3,15 @@ import { motion } from 'motion/react';
 import { X, Loader2 } from 'lucide-react';
 import { updateProfile } from 'firebase/auth';
 import { doc, updateDoc } from 'firebase/firestore';
-import { db } from '../firebase';
-import { useAuth } from '../contexts/AuthContext';
-import { Button } from './ui/Button';
+import { db } from '../../config/firebase';
+import { useAuth } from '../../contexts/AuthContext';
+import { Button } from '../ui/Button';
 
 interface AvatarSelectionModalProps {
   onClose: () => void;
 }
 
-import { AVATARS } from '../pixelAvatars';
+import { AVATARS } from '../../constants/avatars';
 
 export const AvatarSelectionModal: React.FC<AvatarSelectionModalProps> = ({ onClose }) => {
   const { user } = useAuth();

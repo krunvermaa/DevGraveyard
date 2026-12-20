@@ -1,11 +1,11 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Grave } from '../types';
+import { Grave } from '../../types';
 import { motion } from 'motion/react';
 import html2canvas from 'html2canvas';
 import { QRCodeCanvas } from 'qrcode.react';
-import { calculateGraveScore } from '../services/graveScoreService';
-import { trackCardShared } from '../services/analyticsService';
-import { useAuth } from '../contexts/AuthContext';
+import { calculateGraveScore } from '../../services/graveScoreService';
+import { trackCardShared } from '../../services/analyticsService';
+import { useAuth } from '../../contexts/AuthContext';
 import { Copy, Check, Download, X, Loader2, Sparkles, Image as ImageIcon, Link2, Share2 } from 'lucide-react';
 
 interface ShareCardModalProps {

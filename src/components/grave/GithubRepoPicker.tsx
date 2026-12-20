@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '../contexts/AuthContext';
-import { auth, githubProvider } from '../firebase';
+import { useAuth } from '../../contexts/AuthContext';
+import { auth, githubProvider } from '../../config/firebase';
 import {
   linkWithPopup,
   signInWithPopup,

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User as FirebaseUser, onAuthStateChanged } from 'firebase/auth';
-import { auth, isFirebaseConfigured } from '../firebase';
+import { auth, isFirebaseConfigured } from '../config/firebase';
 import { User as UserProfile } from '../types';
 import { getUserProfile } from '../services/userService';
 

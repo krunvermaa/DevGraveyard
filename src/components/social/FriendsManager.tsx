@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '../contexts/AuthContext';
-import { db } from '../firebase';
+import { useAuth } from '../../contexts/AuthContext';
+import { db } from '../../config/firebase';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
-import { FriendRequest, Friend } from '../types';
+import { FriendRequest, Friend } from '../../types';
 import { 
   findUserByUsername, 
   sendFriendRequest, 
@@ -11,8 +11,8 @@ import {
   removeFollower,
   cancelFriendRequest,
   getUserProfile 
-} from '../services/userService';
-import { Button } from './ui/Button';
+} from '../../services/userService';
+import { Button } from '../ui/Button';
 import { 
   Loader2, 
   UserPlus, 

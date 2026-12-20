@@ -16,8 +16,8 @@ import {
 } from 'lucide-react';
 import { Grave } from '../types';
 import { getGraves } from '../services/graveService';
-import { GraveCard } from '../components/GraveCard';
-import { GraveModal } from '../components/GraveModal';
+import { GraveCard } from '../components/grave/GraveCard';
+import { GraveModal } from '../components/modals/GraveModal';
 import { useAuth } from '../contexts/AuthContext';
 
 interface FaqItem {

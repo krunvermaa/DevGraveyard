@@ -17,9 +17,9 @@ import { Eulogy, Grave } from '../types';
 import { dropEulogy, getGraves, pressF, unpressF } from '../services/graveService';
 import { trackRespectPaid } from '../services/analyticsService';
 import { useAuth } from '../contexts/AuthContext';
-import { AuthPromptModal } from '../components/AuthPromptModal';
-import { ShareCardModal } from '../components/ShareCardModal';
-import { DispatchGraveModal } from '../components/DispatchGraveModal';
+import { AuthPromptModal } from '../components/modals/AuthPromptModal';
+import { ShareCardModal } from '../components/modals/ShareCardModal';
+import { DispatchGraveModal } from '../components/modals/DispatchGraveModal';
 
 interface FeedItem {
   grave: Grave;

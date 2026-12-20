@@ -11,14 +11,14 @@ import {
   CornerDownRight,
   Shield,
 } from 'lucide-react';
-import { DiscussionComment } from '../types';
-import { useAuth } from '../contexts/AuthContext';
+import { DiscussionComment } from '../../types';
+import { useAuth } from '../../contexts/AuthContext';
 import {
   subscribeToDiscussions,
   addDiscussionComment,
   deleteDiscussionComment,
   toggleHelpfulComment,
-} from '../services/discussionService';
+} from '../../services/discussionService';
 
 interface CommunityDiscussionsProps {
   graveId: string;

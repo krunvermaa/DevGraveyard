@@ -26,6 +26,10 @@ dist-ssr
 *service-account*.json
 *firebase-adminsdk*.json
 
+# Harness & internal agent docs
+devgraveyard-harness/
+*-harness/
+
 # Vercel & Firebase CLI cache
 .vercel
 .firebase

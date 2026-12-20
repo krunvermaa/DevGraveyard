@@ -8,7 +8,7 @@ import {
   arrayUnion,
   arrayRemove,
 } from 'firebase/firestore';
-import { auth, db, isFirebaseConfigured } from '../firebase';
+import { auth, db, isFirebaseConfigured } from '../config/firebase';
 import { DiscussionComment } from '../types';
 import { checkClientRateLimit, sanitizeSafeUrl, sanitizeText } from '../utils/security';
 

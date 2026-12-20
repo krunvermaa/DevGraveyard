@@ -1,5 +1,5 @@
 import React from 'react';
-import { Grave } from '../types';
+import { Grave } from '../../types';
 import { Link } from 'react-router-dom';
 
 interface GraveCardProps {

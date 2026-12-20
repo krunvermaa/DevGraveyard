@@ -1,8 +1,8 @@
 import React, { Suspense, lazy } from 'react';
 import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { Layout } from './components/Layout';
+import { Layout } from './components/layout/Layout';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { UsernameSelection } from './components/UsernameSelection';
+import { UsernameSelection } from './components/social/UsernameSelection';
 
 // Lazy-loaded route components for fast initial load and light bundle
 const Landing = lazy(() => import('./pages/Landing').then(m => ({ default: m.Landing })));

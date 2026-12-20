@@ -1,6 +1,6 @@
 import React from 'react';
-import { Grave } from '../types';
-import { Scroll } from '../pages/Scroll';
+import { Grave } from '../../types';
+import { Scroll } from '../../pages/Scroll';
 
 interface CemeteryReelsProps {
   graves?: Grave[];

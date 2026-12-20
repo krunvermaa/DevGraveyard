@@ -5,11 +5,11 @@ import { findUserByUsername, followUser, unfollowUser } from '../services/userSe
 import { getUserGraves } from '../services/graveService';
 import { calculateUserTotalScore } from '../services/graveScoreService';
 import { Grave, User } from '../types';
-import { GraveCard } from '../components/GraveCard';
-import { GraveModal } from '../components/GraveModal';
+import { GraveCard } from '../components/grave/GraveCard';
+import { GraveModal } from '../components/modals/GraveModal';
 import { motion, AnimatePresence } from 'motion/react';
 import { Loader2 } from 'lucide-react';
-import { db } from '../firebase';
+import { db } from '../config/firebase';
 import { collection, onSnapshot, getDocs, getDoc, doc } from 'firebase/firestore';
 import { Button } from '../components/ui/Button';
 

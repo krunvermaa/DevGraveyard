@@ -3,7 +3,7 @@ import { getGraves } from '../services/graveService';
 import { Grave } from '../types';
 import { calculateGraveScore } from '../services/graveScoreService';
 import { sanitizeSafeUrl } from '../utils/security';
-import { GraveModal } from '../components/GraveModal';
+import { GraveModal } from '../components/modals/GraveModal';
 import { Loader2, Trophy, Flame, ScrollText, Link as LinkIcon, Sparkles } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 

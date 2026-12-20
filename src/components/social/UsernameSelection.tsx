@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { useAuth } from '../contexts/AuthContext';
-import { checkUsernameAvailability, createUserProfile } from '../services/userService';
-import { Button } from './ui/Button';
+import { useAuth } from '../../contexts/AuthContext';
+import { checkUsernameAvailability, createUserProfile } from '../../services/userService';
+import { Button } from '../ui/Button';
 import { Loader2 } from 'lucide-react';
-import { AVATARS } from '../pixelAvatars';
+import { AVATARS } from '../../constants/avatars';
 import { updateProfile } from 'firebase/auth';
 
 export const UsernameSelection: React.FC = () => {

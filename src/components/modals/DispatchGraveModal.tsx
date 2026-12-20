@@ -14,12 +14,12 @@ import {
   ArrowRight,
   Mail,
 } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
-import { getUserGraves, getGraves } from '../services/graveService';
-import { shareGraveWithFriend } from '../services/userService';
-import { Grave, Friend } from '../types';
+import { useAuth } from '../../contexts/AuthContext';
+import { getUserGraves, getGraves } from '../../services/graveService';
+import { shareGraveWithFriend } from '../../services/userService';
+import { Grave, Friend } from '../../types';
 import { collection, onSnapshot, getDocs, query, where, limit } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db } from '../../config/firebase';
 import { Link } from 'react-router-dom';
 
 interface DispatchGraveModalProps {

@@ -1,17 +1,17 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Grave, Eulogy, Friend } from '../types';
+import { Grave, Eulogy, Friend } from '../../types';
 import { motion, AnimatePresence } from 'motion/react';
-import { pressF, dropEulogy, unpressF, deleteEulogy, deleteGrave } from '../services/graveService';
-import { shareGraveWithFriend } from '../services/userService';
-import { useAuth } from '../contexts/AuthContext';
+import { pressF, dropEulogy, unpressF, deleteEulogy, deleteGrave } from '../../services/graveService';
+import { shareGraveWithFriend } from '../../services/userService';
+import { useAuth } from '../../contexts/AuthContext';
 import { Loader2, Share2, Trash2, Image as ImageIcon, X, MessageSquare } from 'lucide-react';
-import { db } from '../firebase';
+import { db } from '../../config/firebase';
 import { collection, onSnapshot, getDoc, doc } from 'firebase/firestore';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShareCardModal } from './ShareCardModal';
 import { AuthPromptModal } from './AuthPromptModal';
-import { trackRespectPaid } from '../services/analyticsService';
+import { trackRespectPaid } from '../../services/analyticsService';
 
 interface GraveModalProps {
   grave: Grave;

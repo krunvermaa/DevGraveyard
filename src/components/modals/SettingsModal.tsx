@@ -2,14 +2,14 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { X, Loader2, LogOut, Trash2 } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
-import { Button } from './ui/Button';
-import { Input } from './ui/Input';
-import { checkUsernameAvailability } from '../services/userService';
+import { useAuth } from '../../contexts/AuthContext';
+import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
+import { checkUsernameAvailability } from '../../services/userService';
 import { doc, setDoc, deleteDoc, updateDoc, writeBatch } from 'firebase/firestore';
-import { db, logout } from '../firebase';
+import { db, logout } from '../../config/firebase';
 import { deleteUser } from 'firebase/auth';
-import { deleteAccountCompletely, updateUsernameEverywhere } from '../services/accountService';
+import { deleteAccountCompletely, updateUsernameEverywhere } from '../../services/accountService';
 
 interface SettingsModalProps {
   onClose: () => void;

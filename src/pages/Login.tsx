@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Navigate, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { loginWithGithub, loginWithGoogle, isFirebaseConfigured, GithubAuthProvider } from '../firebase';
+import { loginWithGithub, loginWithGoogle, isFirebaseConfigured, GithubAuthProvider } from '../config/firebase';
 import { getAdditionalUserInfo } from 'firebase/auth';
 import { Loader2, AlertCircle, KeyRound, ShieldCheck, ArrowRight } from 'lucide-react';
 import { Button } from '../components/ui/Button';

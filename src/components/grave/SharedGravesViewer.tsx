@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useAuth } from '../contexts/AuthContext';
-import { db } from '../firebase';
+import { useAuth } from '../../contexts/AuthContext';
+import { db } from '../../config/firebase';
 import { collection, onSnapshot } from 'firebase/firestore';
-import { SharedGrave } from '../types';
+import { SharedGrave } from '../../types';
 import { Link } from 'react-router-dom';
 import {
   ChevronDown,
@@ -22,8 +22,8 @@ import {
   Inbox,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { syncPastSentGraves } from '../services/userService';
-import { DispatchGraveModal } from './DispatchGraveModal';
+import { syncPastSentGraves } from '../../services/userService';
+import { DispatchGraveModal } from '../modals/DispatchGraveModal';
 
 interface NormalizedDispatch extends SharedGrave {
   direction: 'sent' | 'received';

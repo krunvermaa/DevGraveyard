@@ -5,15 +5,15 @@ import { Button } from '../components/ui/Button';
 import { Grave } from '../types';
 import { getUserGraves } from '../services/graveService';
 import { calculateUserTotalScore } from '../services/graveScoreService';
-import { GraveCard } from '../components/GraveCard';
-import { GraveModal } from '../components/GraveModal';
-import { FriendsManager } from '../components/FriendsManager';
+import { GraveCard } from '../components/grave/GraveCard';
+import { GraveModal } from '../components/modals/GraveModal';
+import { FriendsManager } from '../components/social/FriendsManager';
 import { motion, AnimatePresence } from 'motion/react';
 import { Loader2, Settings } from 'lucide-react';
 
-import { AvatarSelectionModal } from '../components/AvatarSelectionModal';
-import { SettingsModal } from '../components/SettingsModal';
-import { db } from '../firebase';
+import { AvatarSelectionModal } from '../components/modals/AvatarSelectionModal';
+import { SettingsModal } from '../components/modals/SettingsModal';
+import { db } from '../config/firebase';
 import { collection, onSnapshot, getDocs } from 'firebase/firestore';
 
 export const Profile: React.FC = () => {

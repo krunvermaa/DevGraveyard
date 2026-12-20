@@ -1,5 +1,5 @@
 import { Grave, GraveFormData, Eulogy } from '../types';
-import { auth, db } from '../firebase';
+import { auth, db } from '../config/firebase';
 import { collection, getDoc, getDocs, addDoc, query, orderBy, where, doc, updateDoc, increment, arrayUnion, deleteDoc, arrayRemove } from 'firebase/firestore';
 import { isValidGithubRepoUrl } from './graveScoreService';
 import { sanitizeText, sanitizeSafeUrl, checkClientRateLimit } from '../utils/security';

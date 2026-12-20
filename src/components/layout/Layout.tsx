@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Atmosphere } from './Atmosphere';
 import { CookieNotice } from './CookieNotice';
-import { useAuth } from '../contexts/AuthContext';
-import { trackPageView } from '../services/analyticsService';
+import { useAuth } from '../../contexts/AuthContext';
+import { trackPageView } from '../../services/analyticsService';
 import { Menu, X, PlusCircle, MessageSquare, Trophy, Clock, User, Ghost, Home as HomeIcon, Search, KeyRound } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 

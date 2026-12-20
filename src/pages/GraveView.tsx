@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { getDoc, doc } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db } from '../config/firebase';
 import { Grave } from '../types';
-import { GraveModal } from '../components/GraveModal';
+import { GraveModal } from '../components/modals/GraveModal';
 import { Loader2 } from 'lucide-react';
 import { trackPageView } from '../services/analyticsService';
 

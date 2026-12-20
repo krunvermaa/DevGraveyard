@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { Grave } from '../types';
 import { getGrave } from '../services/graveService';
-import { CommunityDiscussions } from '../components/CommunityDiscussions';
+import { CommunityDiscussions } from '../components/social/CommunityDiscussions';
 
 export const GraveDiscussions: React.FC = () => {
   const { id } = useParams<{ id: string }>();

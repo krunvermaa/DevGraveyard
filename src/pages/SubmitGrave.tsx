@@ -8,9 +8,9 @@ import { Input } from '../components/ui/Input';
 import { Textarea } from '../components/ui/Textarea';
 import { Select } from '../components/ui/Select';
 import { Button } from '../components/ui/Button';
-import { GraveCard } from '../components/GraveCard';
+import { GraveCard } from '../components/grave/GraveCard';
 import { useAuth } from '../contexts/AuthContext';
-import { GithubRepoPicker } from "../components/GithubRepoPicker";
+import { GithubRepoPicker } from "../components/grave/GithubRepoPicker";
 import { ArrowRight, ArrowLeft, Check, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 

@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { db } from '../firebase';
+import { db } from '../config/firebase';
 import { collection, addDoc, deleteDoc, doc, query, orderBy, limit, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { motion, AnimatePresence } from 'motion/react';
 import { Loader2, Trash2, Lock } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { AuthPromptModal } from '../components/AuthPromptModal';
+import { AuthPromptModal } from '../components/modals/AuthPromptModal';
 
 interface Confession {
   id: string;

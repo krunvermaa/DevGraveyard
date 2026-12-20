@@ -1,4 +1,4 @@
-import { db, auth } from '../firebase';
+import { db, auth } from '../config/firebase';
 import { 
   collection, doc, getDocs, query, where, 
   writeBatch, getDoc, deleteDoc 

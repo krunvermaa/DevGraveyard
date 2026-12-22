@@ -89,6 +89,7 @@ export const Confessions: React.FC = () => {
   const [myConfessionIds, setMyConfessionIds] = useState<string[]>([]);
   const [text, setText] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
 
@@ -126,13 +127,25 @@ export const Confessions: React.FC = () => {
   }, []);
 
   const handleDelete = async (id: string) => {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+    if (deletingId) return;
+
+    setDeletingId(id);
+    setError(null);
     try {
       await deleteDoc(doc(db, 'confessions', id));
+      setConfessions(prev => prev.filter(c => c.id !== id));
       const newIds = myConfessionIds.filter(i => i !== id);
       setMyConfessionIds(newIds);
       localStorage.setItem('my_confession_ids', JSON.stringify(newIds));
     } catch (err) {
       console.error("Failed to delete confession", err);
+      setError("Failed to delete confession. Please try again.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -310,7 +323,7 @@ export const Confessions: React.FC = () => {
           <div className="flex flex-wrap justify-center gap-6 sm:gap-8 lg:gap-12">
             <AnimatePresence>
               {confessions.map((confession, index) => {
-                const isMine = Boolean((user && confession.user_id === user.uid) || myConfessionIds.includes(confession.id));
+                const isMine = Boolean(user && confession.user_id === user.uid);
                 
                 // Pseudo-random offsets based on index for disorganized look
                 const offsetX = Math.sin(index * 1.5) * 40;
@@ -348,12 +361,18 @@ export const Confessions: React.FC = () => {
                     >
                       {isMine && (
                         <button 
+                          type="button"
                           onClick={() => handleDelete(confession.id)}
-                          className="absolute top-1 right-1 p-2 bg-zinc-950/90 rounded-xl text-zinc-300 hover:text-white hover:bg-red-950/80 transition-colors opacity-80 sm:opacity-0 group-hover:opacity-100 z-10 shadow-xl border border-zinc-700 hover:border-red-500/70 backdrop-blur-sm cursor-pointer"
+                          disabled={deletingId === confession.id}
+                          className="absolute top-1 right-1 p-2 bg-zinc-950/90 rounded-xl text-zinc-300 hover:text-white hover:bg-red-950/80 transition-colors opacity-80 sm:opacity-0 group-hover:opacity-100 z-10 shadow-xl border border-zinc-700 hover:border-red-500/70 backdrop-blur-sm cursor-pointer disabled:opacity-50"
                           title="Delete your confession"
                           aria-label="Delete confession"
                         >
-                          <Trash2 size={14} className="text-zinc-300 hover:text-red-400" />
+                          {deletingId === confession.id ? (
+                            <Loader2 size={14} className="animate-spin text-red-400" />
+                          ) : (
+                            <Trash2 size={14} className="text-zinc-300 hover:text-red-400" />
+                          )}
                         </button>
                       )}
                       

@@ -121,7 +121,8 @@ service cloud.firestore {
              (!data.keys().hasAny(['color']) || (data.color is string && data.color.size() <= 50)) &&
              (!data.keys().hasAny(['rotation']) || data.rotation is number) &&
              (!data.keys().hasAny(['category']) || (data.category is string && data.category.size() <= 50)) &&
-             (!data.keys().hasAny(['upvotes']) || data.upvotes is number);
+             (!data.keys().hasAny(['upvotes']) || data.upvotes is number) &&
+             (!data.keys().hasAny(['user_id']) || (data.user_id is string && data.user_id == request.auth.uid));
     }
 
     function isValidDiscussionComment(data) {
@@ -215,8 +216,9 @@ service cloud.firestore {
       allow read: if true;
       // Only authenticated users can create validated confessions
       allow create: if isSignedIn() && isValidConfession(incoming());
-      // Confessions are permanent memorials: no public edits or deletions
-      allow update, delete: if false;
+      // Only the confession owner can delete their confession; no public edits
+      allow update: if false;
+      allow delete: if isSignedIn() && resource.data.user_id == request.auth.uid;
     }
   }
 }

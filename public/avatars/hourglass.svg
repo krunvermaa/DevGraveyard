@@ -1,0 +1,33 @@
+<svg viewBox="15 7 130 130" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f87171" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#991b1b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowSoft" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f87171" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#991b1b" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softGlow" x="-70%" y="-70%" width="240%" height="240%">
+      <feGaussianBlur stdDeviation="2.4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <g stroke="#f87171" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <circle cx="80" cy="72" r="36" fill="url(#glowSoft)" stroke="none" filter="url(#softGlow)"/>
+    <path d="M50,24 L110,24 M54,30 L106,30"/>
+    <path d="M50,120 L110,120 M54,114 L106,114"/>
+    <path d="M56,30 L56,114 M104,30 L104,114" stroke-width="1.6"/>
+    <path d="M62,30 C62,54 77,66 77,72 C77,78 62,90 62,114"/>
+    <path d="M98,30 C98,54 83,66 83,72 C83,78 98,90 98,114"/>
+    <path d="M67,46 Q80,50 93,46 C90,58 83,64 80,68 C77,64 70,58 67,46 Z" fill="#991b1b" stroke="none"/>
+    <path d="M80,72 L80,98" stroke="#df3636" stroke-width="2" filter="url(#softGlow)"/>
+    <path d="M64,112 Q80,94 96,112 Z" fill="#df3636" filter="url(#softGlow)" stroke="none"/>
+    <circle cx="80" cy="84" r="1.4" fill="#f87171" stroke="none"/>
+    <circle cx="44" cy="72" r="1.5" fill="#f87171" stroke="none"/>
+    <circle cx="116" cy="72" r="1.5" fill="#f87171" stroke="none"/>
+  </g>
+</svg>

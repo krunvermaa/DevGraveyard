@@ -65,7 +65,7 @@ export const AvatarSelectionModal: React.FC<AvatarSelectionModalProps> = ({ onCl
             <p className="text-sm font-mono text-zinc-400">Choose a new face for the graveyard.</p>
           </div>
 
-          <div className="grid grid-cols-3 sm:grid-cols-5 gap-4 py-4">
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-4 py-4 max-h-[55vh] overflow-y-auto pr-1 custom-scrollbar">
             {AVATARS.map((avatar, idx) => (
               <button
                 key={idx}

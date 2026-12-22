@@ -15,9 +15,9 @@ export const GraveView: React.FC = () => {
   const location = useLocation();
 
   const handleClose = () => {
-    const state = location.state as { from?: string } | null;
-    if (state?.from === '/scroll') {
-      navigate('/scroll');
+    const state = location.state as { from?: string; graveId?: string } | null;
+    if (state?.from === '/scroll' || Boolean(sessionStorage.getItem('scroll_return_grave_id'))) {
+      navigate('/scroll', { replace: true, state: { returnToGraveId: id } });
     } else {
       navigate('/cemetery');
     }

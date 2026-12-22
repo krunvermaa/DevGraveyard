@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Clock,
@@ -29,11 +29,13 @@ interface FeedItem {
 export const Scroll: React.FC = () => {
   const { user, userProfile } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const currentUserDisplayName = userProfile?.username || '';
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const cycleCountRef = useRef(0);
+  const hasRestoredReturnRef = useRef(false);
 
   const [baseGraves, setBaseGraves] = useState<Grave[]>([]);
   const [feedItems, setFeedItems] = useState<FeedItem[]>([]);
@@ -50,7 +52,7 @@ export const Scroll: React.FC = () => {
 
   const [shareSheetGrave, setShareSheetGrave] = useState<Grave | null>(null);
   const [shareCardGrave, setShareCardGrave] = useState<Grave | null>(null);
-  const [dispatchModalOpen, setDispatchModalOpen] = useState(false);
+  const [dispatchGrave, setDispatchGrave] = useState<Grave | null>(null);
 
   const [pendingRespectIds, setPendingRespectIds] = useState<Record<string, boolean>>({});
 
@@ -83,6 +85,30 @@ export const Scroll: React.FC = () => {
       mounted = false;
     };
   }, [buildCycle]);
+
+  // Restore exact grave scroll position when returning from GraveView
+  useEffect(() => {
+    if (hasRestoredReturnRef.current || feedItems.length === 0) return;
+
+    const returnGraveId =
+      (location.state as { returnToGraveId?: string } | null)?.returnToGraveId ||
+      sessionStorage.getItem('scroll_return_grave_id');
+
+    if (!returnGraveId) return;
+
+    const idx = feedItems.findIndex((item) => item.grave.id === returnGraveId);
+    hasRestoredReturnRef.current = true;
+    sessionStorage.removeItem('scroll_return_grave_id');
+    navigate('/scroll', { replace: true, state: {} });
+
+    if (idx !== -1) {
+      const target = cardRefs.current[idx];
+      if (target) {
+        target.scrollIntoView({ behavior: 'auto', block: 'start' });
+      }
+      setActiveIndex(idx);
+    }
+  }, [feedItems, location.state, navigate]);
 
   // Append next cycle smoothly when approaching the end of the current feed
   useEffect(() => {
@@ -140,7 +166,7 @@ export const Scroll: React.FC = () => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (eulogiesGrave || shareSheetGrave || shareCardGrave || dispatchModalOpen || showAuthPrompt) {
+      if (eulogiesGrave || shareSheetGrave || shareCardGrave || dispatchGrave || showAuthPrompt) {
         return;
       }
 
@@ -161,7 +187,7 @@ export const Scroll: React.FC = () => {
     eulogiesGrave,
     shareSheetGrave,
     shareCardGrave,
-    dispatchModalOpen,
+    dispatchGrave,
     showAuthPrompt,
   ]);
 
@@ -176,11 +202,8 @@ export const Scroll: React.FC = () => {
   }, []);
 
   const handleBack = () => {
-    if (window.history.state && window.history.state.idx > 0) {
-      navigate(-1);
-    } else {
-      navigate('/cemetery');
-    }
+    sessionStorage.removeItem('scroll_return_grave_id');
+    navigate('/cemetery');
   };
 
   const handleToggleRespect = async (grave: Grave) => {
@@ -266,13 +289,16 @@ export const Scroll: React.FC = () => {
   };
 
   const handleOpenChatShare = () => {
+    const target = shareSheetGrave;
     setShareSheetGrave(null);
     if (!user) {
       setAuthPromptAction('share a grave in chat');
       setShowAuthPrompt(true);
       return;
     }
-    setDispatchModalOpen(true);
+    if (target) {
+      setDispatchGrave(target);
+    }
   };
 
   const handleOpenCardShare = () => {
@@ -336,8 +362,9 @@ export const Scroll: React.FC = () => {
       )}
 
       <DispatchGraveModal
-        isOpen={dispatchModalOpen}
-        onClose={() => setDispatchModalOpen(false)}
+        isOpen={Boolean(dispatchGrave)}
+        grave={dispatchGrave}
+        onClose={() => setDispatchGrave(null)}
       />
 
       {/* Top-left Back Button */}
@@ -390,7 +417,7 @@ export const Scroll: React.FC = () => {
                 </div>
 
                 {/* Author & Status Row */}
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-2 min-h-[32px] shrink-0">
                   <div className="flex items-center gap-2.5 min-w-0">
                     {!grave.is_anonymous && grave.user_name ? (
                       <Link
@@ -433,7 +460,7 @@ export const Scroll: React.FC = () => {
                 </div>
 
                 {/* Main Memorial Content */}
-                <div className="flex-1 flex flex-col justify-center gap-4 my-4 min-w-0 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                <div className="flex-1 flex flex-col justify-start pt-3 sm:pt-4 gap-3.5 my-3 min-w-0 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                   <div className="flex flex-wrap items-center gap-2 min-w-0">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#c53030]/15 border border-[#c53030]/40 text-[#f87171] text-[11px] font-mono uppercase tracking-widest max-w-full truncate">
                       <Skull className="w-3 h-3 shrink-0" />
@@ -445,40 +472,48 @@ export const Scroll: React.FC = () => {
                     </span>
                   </div>
 
-                  <h2 className="text-2xl sm:text-4xl font-bold font-sans text-white tracking-tight leading-tight break-words">
+                  <h2 className="text-2xl sm:text-3xl font-bold font-sans text-white tracking-tight leading-tight line-clamp-2 break-words">
                     {grave.project_name}
                   </h2>
 
-                  <div className="border-l-2 border-[#c53030]/60 pl-4 py-1.5 bg-zinc-950/50 rounded-r-lg min-w-0">
+                  <div className="border-l-2 border-[#c53030]/60 pl-4 py-2 bg-zinc-950/60 rounded-r-lg min-w-0">
                     <span className="block text-[10px] font-mono uppercase tracking-widest text-zinc-500 mb-1">
                       Post-Mortem &amp; Lesson Learned
                     </span>
-                    <p className="font-serif italic text-zinc-200 text-sm sm:text-base leading-relaxed line-clamp-6 break-words">
-                      &ldquo;{grave.lesson_learned}&rdquo;
+                    <p className="font-serif italic text-zinc-200 text-sm sm:text-base leading-relaxed line-clamp-4 sm:line-clamp-5 break-words">
+                      {grave.lesson_learned?.trim()
+                        ? `\u201C${grave.lesson_learned}\u201D`
+                        : 'No post-mortem recorded.'}
                     </p>
                   </div>
 
-                  {techItems.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                      {techItems.slice(0, 6).map((tech, idx) => (
-                        <span
-                          key={idx}
-                          className="px-2.5 py-0.5 bg-zinc-900/90 border border-zinc-800 rounded-md text-[11px] font-mono text-zinc-300 max-w-full truncate"
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                      {techItems.length > 6 && (
-                        <span className="px-2 py-0.5 text-[11px] font-mono text-zinc-500">
-                          +{techItems.length - 6} more
-                        </span>
-                      )}
-                    </div>
-                  )}
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0 min-h-[26px]">
+                    {techItems.length > 0 ? (
+                      <>
+                        {techItems.slice(0, 5).map((tech, idx) => (
+                          <span
+                            key={idx}
+                            className="px-2.5 py-0.5 bg-zinc-900/90 border border-zinc-800 rounded-md text-[11px] font-mono text-zinc-300 max-w-full truncate"
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                        {techItems.length > 5 && (
+                          <span className="px-2 py-0.5 text-[11px] font-mono text-zinc-500">
+                            +{techItems.length - 5} more
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="px-2.5 py-0.5 bg-zinc-900/60 border border-zinc-800/70 rounded-md text-[11px] font-mono text-zinc-500">
+                        No tech stack listed
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 {/* Bottom Repository Link (no View Grave button, no counts) */}
-                <div className="pt-2 border-t border-zinc-800/60 min-h-[28px] flex items-center">
+                <div className="pt-3 border-t border-zinc-800/60 min-h-[32px] flex items-center shrink-0">
                   {grave.github_link ? (
                     <a
                       href={grave.github_link}
@@ -504,7 +539,7 @@ export const Scroll: React.FC = () => {
               </div>
 
               {/* Right-Side Action Rail (ONLY 4 buttons: RIP, EULOGIES, SHARE, OPEN) */}
-              <div className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-4">
+              <div className="absolute right-3 sm:right-6 top-[57%] sm:top-[55%] -translate-y-1/2 z-20 flex flex-col items-center gap-2.5 sm:gap-3">
                 {/* 1. RIP */}
                 <button
                   type="button"
@@ -513,15 +548,15 @@ export const Scroll: React.FC = () => {
                   title={hasPressedF ? 'Undo RIP' : 'Pay Respects (RIP)'}
                 >
                   <div
-                    className={`w-11 h-11 rounded-xl flex items-center justify-center border transition-colors ${
+                    className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border transition-colors ${
                       hasPressedF
                         ? 'bg-[#c53030]/25 border-[#c53030] text-red-400 shadow-[0_0_16px_rgba(197,48,48,0.4)]'
                         : 'bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-[#c53030]/60 group-hover/btn:text-white'
                     }`}
                   >
-                    <Flame className={`w-5 h-5 ${hasPressedF ? 'fill-current' : ''}`} />
+                    <Flame className={`w-4 h-4 sm:w-[18px] sm:h-[18px] ${hasPressedF ? 'fill-current' : ''}`} />
                   </div>
-                  <span className="text-[10px] font-mono text-zinc-300 uppercase tracking-wider whitespace-nowrap text-center">
+                  <span className="text-[9px] sm:text-[10px] font-mono text-zinc-300 uppercase tracking-wider whitespace-nowrap text-center">
                     RIP · {respectsCount}
                   </span>
                 </button>
@@ -533,10 +568,10 @@ export const Scroll: React.FC = () => {
                   className="group/btn flex flex-col items-center gap-1 cursor-pointer focus:outline-none"
                   title="View & Post Eulogies"
                 >
-                  <div className="w-11 h-11 rounded-xl flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-[#c53030]/60 group-hover/btn:text-white transition-colors">
-                    <MessageSquare className="w-5 h-5" />
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-[#c53030]/60 group-hover/btn:text-white transition-colors">
+                    <MessageSquare className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
                   </div>
-                  <span className="text-[10px] font-mono text-zinc-300 uppercase tracking-wider whitespace-nowrap text-center">
+                  <span className="text-[9px] sm:text-[10px] font-mono text-zinc-300 uppercase tracking-wider whitespace-nowrap text-center">
                     Eulogies · {eulogiesCount}
                   </span>
                 </button>
@@ -548,10 +583,10 @@ export const Scroll: React.FC = () => {
                   className="group/btn flex flex-col items-center gap-1 cursor-pointer focus:outline-none"
                   title="Share Grave"
                 >
-                  <div className="w-11 h-11 rounded-xl flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-[#c53030]/60 group-hover/btn:text-white transition-colors">
-                    <Share2 className="w-5 h-5" />
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-[#c53030]/60 group-hover/btn:text-white transition-colors">
+                    <Share2 className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
                   </div>
-                  <span className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider whitespace-nowrap text-center">
+                  <span className="text-[9px] sm:text-[10px] font-mono text-zinc-400 uppercase tracking-wider whitespace-nowrap text-center">
                     Share
                   </span>
                 </button>
@@ -559,14 +594,19 @@ export const Scroll: React.FC = () => {
                 {/* 4. OPEN */}
                 <button
                   type="button"
-                  onClick={() => navigate(`/grave/${grave.id}`, { state: { from: '/scroll' } })}
+                  onClick={() => {
+                    sessionStorage.setItem('scroll_return_grave_id', grave.id);
+                    navigate(`/grave/${grave.id}`, {
+                      state: { from: '/scroll', graveId: grave.id },
+                    });
+                  }}
                   className="group/btn flex flex-col items-center gap-1 cursor-pointer focus:outline-none"
                   title="Open Full Grave"
                 >
-                  <div className="w-11 h-11 rounded-xl flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-zinc-600 group-hover/btn:text-white transition-colors">
-                    <ExternalLink className="w-5 h-5" />
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-zinc-600 group-hover/btn:text-white transition-colors">
+                    <ExternalLink className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
                   </div>
-                  <span className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider whitespace-nowrap text-center">
+                  <span className="text-[9px] sm:text-[10px] font-mono text-zinc-400 uppercase tracking-wider whitespace-nowrap text-center">
                     Open
                   </span>
                 </button>

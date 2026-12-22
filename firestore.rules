@@ -216,9 +216,9 @@ service cloud.firestore {
       allow read: if true;
       // Only authenticated users can create validated confessions
       allow create: if isSignedIn() && isValidConfession(incoming());
-      // Only the confession owner can delete their confession; no public edits
+      // Only the confession owner (or signed-in user for legacy docs without user_id) can delete; no public edits
       allow update: if false;
-      allow delete: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow delete: if isSignedIn() && (resource.data.user_id == request.auth.uid || !resource.data.keys().hasAny(['user_id']));
     }
   }
 }

@@ -410,7 +410,7 @@ export const Scroll: React.FC = () => {
               <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_25%_20%,rgba(197,48,48,0.12),transparent_50%),radial-gradient(circle_at_80%_80%,rgba(197,48,48,0.06),transparent_48%)]" />
 
               {/* Centered Memorial Frame */}
-              <div className="relative z-10 w-full max-w-2xl h-full flex flex-col justify-between px-5 sm:px-8 pt-16 pb-8 pr-20 sm:pr-24">
+              <div className="relative z-10 w-full max-w-2xl h-full flex flex-col justify-between px-5 sm:px-8 pt-16 pb-8 pr-14 sm:pr-20">
                 {/* Faint tombstone cross watermark */}
                 <div className="pointer-events-none absolute right-14 top-10 text-[120px] sm:text-[150px] font-serif text-white/[0.02] leading-none">
                   ✟
@@ -460,7 +460,7 @@ export const Scroll: React.FC = () => {
                 </div>
 
                 {/* Main Memorial Content */}
-                <div className="flex-1 flex flex-col justify-start pt-3 sm:pt-4 gap-3.5 my-3 min-w-0 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                <div className="flex-1 flex flex-col justify-center gap-3.5 my-3 min-w-0 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                   <div className="flex flex-wrap items-center gap-2 min-w-0">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#c53030]/15 border border-[#c53030]/40 text-[#f87171] text-[11px] font-mono uppercase tracking-widest max-w-full truncate">
                       <Skull className="w-3 h-3 shrink-0" />
@@ -539,24 +539,24 @@ export const Scroll: React.FC = () => {
               </div>
 
               {/* Right-Side Action Rail (ONLY 4 buttons: RIP, EULOGIES, SHARE, OPEN) */}
-              <div className="absolute right-3 sm:right-6 top-[57%] sm:top-[55%] -translate-y-1/2 z-20 flex flex-col items-center gap-2.5 sm:gap-3">
+              <div className="absolute right-2.5 sm:right-6 bottom-5 sm:bottom-10 z-20 flex flex-col items-center gap-2 sm:gap-2.5">
                 {/* 1. RIP */}
                 <button
                   type="button"
                   onClick={() => handleToggleRespect(grave)}
-                  className="group/btn flex flex-col items-center gap-1 cursor-pointer focus:outline-none"
+                  className="group/btn flex flex-col items-center gap-0.5 cursor-pointer focus:outline-none"
                   title={hasPressedF ? 'Undo RIP' : 'Pay Respects (RIP)'}
                 >
                   <div
-                    className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border transition-colors ${
+                    className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center border transition-colors ${
                       hasPressedF
                         ? 'bg-[#c53030]/25 border-[#c53030] text-red-400 shadow-[0_0_16px_rgba(197,48,48,0.4)]'
                         : 'bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-[#c53030]/60 group-hover/btn:text-white'
                     }`}
                   >
-                    <Flame className={`w-4 h-4 sm:w-[18px] sm:h-[18px] ${hasPressedF ? 'fill-current' : ''}`} />
+                    <Flame className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${hasPressedF ? 'fill-current' : ''}`} />
                   </div>
-                  <span className="text-[9px] sm:text-[10px] font-mono text-zinc-300 uppercase tracking-wider whitespace-nowrap text-center">
+                  <span className="text-[8px] sm:text-[9px] font-mono text-zinc-300 uppercase tracking-wider whitespace-nowrap text-center">
                     RIP · {respectsCount}
                   </span>
                 </button>
@@ -565,13 +565,13 @@ export const Scroll: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleOpenEulogies(grave)}
-                  className="group/btn flex flex-col items-center gap-1 cursor-pointer focus:outline-none"
+                  className="group/btn flex flex-col items-center gap-0.5 cursor-pointer focus:outline-none"
                   title="View & Post Eulogies"
                 >
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-[#c53030]/60 group-hover/btn:text-white transition-colors">
-                    <MessageSquare className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-[#c53030]/60 group-hover/btn:text-white transition-colors">
+                    <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
-                  <span className="text-[9px] sm:text-[10px] font-mono text-zinc-300 uppercase tracking-wider whitespace-nowrap text-center">
+                  <span className="text-[8px] sm:text-[9px] font-mono text-zinc-300 uppercase tracking-wider whitespace-nowrap text-center">
                     Eulogies · {eulogiesCount}
                   </span>
                 </button>
@@ -580,13 +580,13 @@ export const Scroll: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShareSheetGrave(grave)}
-                  className="group/btn flex flex-col items-center gap-1 cursor-pointer focus:outline-none"
+                  className="group/btn flex flex-col items-center gap-0.5 cursor-pointer focus:outline-none"
                   title="Share Grave"
                 >
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-[#c53030]/60 group-hover/btn:text-white transition-colors">
-                    <Share2 className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-[#c53030]/60 group-hover/btn:text-white transition-colors">
+                    <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
-                  <span className="text-[9px] sm:text-[10px] font-mono text-zinc-400 uppercase tracking-wider whitespace-nowrap text-center">
+                  <span className="text-[8px] sm:text-[9px] font-mono text-zinc-400 uppercase tracking-wider whitespace-nowrap text-center">
                     Share
                   </span>
                 </button>
@@ -600,13 +600,13 @@ export const Scroll: React.FC = () => {
                       state: { from: '/scroll', graveId: grave.id },
                     });
                   }}
-                  className="group/btn flex flex-col items-center gap-1 cursor-pointer focus:outline-none"
+                  className="group/btn flex flex-col items-center gap-0.5 cursor-pointer focus:outline-none"
                   title="Open Full Grave"
                 >
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-zinc-600 group-hover/btn:text-white transition-colors">
-                    <ExternalLink className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center border bg-zinc-900/90 border-zinc-800 text-zinc-300 group-hover/btn:border-zinc-600 group-hover/btn:text-white transition-colors">
+                    <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
-                  <span className="text-[9px] sm:text-[10px] font-mono text-zinc-400 uppercase tracking-wider whitespace-nowrap text-center">
+                  <span className="text-[8px] sm:text-[9px] font-mono text-zinc-400 uppercase tracking-wider whitespace-nowrap text-center">
                     Open
                   </span>
                 </button>

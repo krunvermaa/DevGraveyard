@@ -133,7 +133,7 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
       return;
     }
     if (!user) {
-      setAuthPromptAction('pay respects (Press F)');
+      setAuthPromptAction('pay respects');
       setShowAuthPrompt(true);
       return;
     }
@@ -376,7 +376,7 @@ export const GraveModal: React.FC<GraveModalProps> = ({ grave, onClose }) => {
                 }`}
               >
                 <span>🌹</span>
-                <span>{hasPressedF ? 'Respected' : 'Press F'}</span>
+                <span>{hasPressedF ? 'Respected' : 'Pay Respect'}</span>
                 <span className="px-1.5 py-0.5 bg-black/40 rounded text-[10px] text-zinc-300">{respects}</span>
               </button>
 

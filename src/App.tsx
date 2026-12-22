@@ -6,7 +6,6 @@ import { UsernameSelection } from './components/social/UsernameSelection';
 
 // Lazy-loaded route components for fast initial load and light bundle
 const Landing = lazy(() => import('./pages/Landing').then(m => ({ default: m.Landing })));
-const Home = lazy(() => import('./pages/Home').then(m => ({ default: m.Home })));
 const Cemetery = lazy(() => import('./pages/Cemetery').then(m => ({ default: m.Cemetery })));
 const Scroll = lazy(() => import('./pages/Scroll').then(m => ({ default: m.Scroll })));
 const GraveDiscussions = lazy(() => import('./pages/GraveDiscussions').then(m => ({ default: m.GraveDiscussions })));
@@ -65,7 +64,7 @@ const App: React.FC = () => {
               <Route path="/login" element={<Login />} />
 
               {/* Protected Personal Actions */}
-              <Route path="/home" element={<Home />} />
+              <Route path="/home" element={<Landing />} />
               <Route path="/submit" element={<ProtectedRoute><SubmitGrave /></ProtectedRoute>} />
               <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
               <Route path="/user/:username" element={<UserProfile />} />

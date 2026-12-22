@@ -323,7 +323,7 @@ export const Confessions: React.FC = () => {
           <div className="flex flex-wrap justify-center gap-6 sm:gap-8 lg:gap-12">
             <AnimatePresence>
               {confessions.map((confession, index) => {
-                const isMine = Boolean(user && confession.user_id === user.uid);
+                const isMine = Boolean((user && confession.user_id === user.uid) || myConfessionIds.includes(confession.id));
                 
                 // Pseudo-random offsets based on index for disorganized look
                 const offsetX = Math.sin(index * 1.5) * 40;

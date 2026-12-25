@@ -447,7 +447,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                 rel="noopener noreferrer"
                 className="hover:text-[#c53030] transition-colors"
               >
-                Patent Research Paper
+                Research White Paper
               </a>
               <Link to="/privacy" className="hover:text-[#c53030] transition-colors">
                 Privacy Policy

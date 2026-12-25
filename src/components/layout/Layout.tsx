@@ -441,6 +441,14 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               <Link to="/terms" className="hover:text-[#c53030] transition-colors">
                 Terms of Service
               </Link>
+              <a
+                href="/devgraveyard_whitepaper.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[#c53030] transition-colors"
+              >
+                Patent Research Paper
+              </a>
               <Link to="/privacy" className="hover:text-[#c53030] transition-colors">
                 Privacy Policy
               </Link>
